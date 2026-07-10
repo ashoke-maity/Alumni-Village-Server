@@ -1,0 +1,51 @@
+const jwt = require("jsonwebtoken");
+
+const verifyUserToken = async (req, res, next) => {
+  const authHeader = req.headers.authorization;
+
+  console.log("--- Auth Middleware Debug ---");
+  console.log("Request URL:", req.originalUrl);
+  console.log("Auth Header:", authHeader ? authHeader.substring(0, 30) + "..." : "MISSING");
+
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    console.log("Auth failed: No 'Bearer ' token");
+    return res.status(401).json({ status: 0, msg: "Access denied. No token provided." });
+  }
+
+  const token = authHeader.split(" ")[1];
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    console.log("Token Decoded ID:", decoded.id);
+
+    const userDatabase = require("../models/userModel");
+    const user = await userDatabase.findById(decoded.id);
+
+    if (!user) {
+      console.log("Auth failed: User not found in DB for ID:", decoded.id);
+      return res.status(401).json({ status: 0, msg: "Session expired. Please login again." });
+    }
+
+    console.log("User Found:", user.Email, "Type:", user.Role);
+
+    /* 
+    // Strict version check - re-enable after issues resolved
+    if (user.tokenVersion !== decoded.tokenVersion) {
+         return res.status(401).json({ status: 0, msg: "Session expired. Please login again." });
+    } 
+    */
+
+    if (user.Role !== "user") {
+      console.error(`Authorization Failed. UserID: ${user._id}, Role: '${user.Role}'. Expected 'user'.`);
+      return res.status(403).json({ status: 0, msg: `Unauthorized: Role is '${user.Role || 'undefined'}' (expected 'user')` });
+    }
+
+    req.user = decoded;
+    next();
+  } catch (err) {
+    console.error("Auth Middleware JWT Verify Error:", err.message);
+    return res.status(401).json({ status: 0, msg: "Invalid or expired token: " + err.message, error: err.message });
+  }
+};
+
+module.exports = verifyUserToken;

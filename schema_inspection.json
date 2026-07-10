@@ -1,0 +1,1584 @@
+{
+  "alumni_village.admin_announcements": [
+    {
+      "column": "announcement_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "title",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "content",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_active",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admin_invitations": [
+    {
+      "column": "admin_invitation_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "first_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "token",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "status",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "expires_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "accepted_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "invited_by",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_expired",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admin_job_comment_replies": [
+    {
+      "column": "reply_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admin_job_comments": [
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "job_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admin_job_saved_by": [
+    {
+      "column": "job_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admin_jobs": [
+    {
+      "column": "job_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "job_title",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "location",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "job_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "salary",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "description",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "requirements",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "deadline",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "logo",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "logo_public_id",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "posted_by_admin",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.admins": [
+    {
+      "column": "admin_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "admin_code",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "first_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "password",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "role",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "reset_token",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "reset_token_expiry",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "profile_image",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_online",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "use_email_login",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "token_version",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.conversations": [
+    {
+      "column": "conversation_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "participants",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_message",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_message_time",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "unread_count",
+      "type": "jsonb",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_active",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.event_comment_replies": [
+    {
+      "column": "reply_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.event_comments": [
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.event_likes": [
+    {
+      "column": "event_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.event_saved_by": [
+    {
+      "column": "event_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.events": [
+    {
+      "column": "event_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_date",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_location",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_description",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "event_summary",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_url",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_public_id",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_resource_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "admin_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.messages": [
+    {
+      "column": "message_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "sender",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "receiver",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "content",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "message_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "file_url",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "file_name",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_read",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_deleted",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "deleted_by",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.notifications": [
+    {
+      "column": "notification_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "recipient",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "sender",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "message",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_read",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.posts": [
+    {
+      "column": "post_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "post_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "content",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.stories": [
+    {
+      "column": "story_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "title",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "admin_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "story_body",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_url",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_public_id",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "media_resource_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.story_comments": [
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "story_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.story_likes": [
+    {
+      "column": "story_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.story_saved_by": [
+    {
+      "column": "story_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.super_admins": [
+    {
+      "column": "super_admin_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "developer_id",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "first_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "password",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "role",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "reset_token",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "reset_token_expiry",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "profile_image",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "is_online",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_seen",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "use_email_login",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "token_version",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.user_invitations": [
+    {
+      "column": "user_invitation_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "first_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "password",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "plain_password",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "token",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "expires_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "college_status",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "graduation_year",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "admission_year",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "status",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    }
+  ],
+  "alumni_village.users": [
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "first_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "password",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "email_verified",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "phone_verified",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "profile_image",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "bio",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "phone_number",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "country_code",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "college_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "year_of_passout",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "college_status",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "starting_year",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "department",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "gender",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "alternate_email",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "current_address",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "permanent_address",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "linkedin",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "github",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "twitter",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "portfolio",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "technical_skills",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "soft_skills",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "interests",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "domain_expertise",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "roll_number",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "course",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "specialization",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "current_year",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "section",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "batch",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "accommodation",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "certifications",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "workshops",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "projects",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "research_papers",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "hackathons",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "resume",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "internship_experience",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "looking_for",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "emergency_contact_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "emergency_contact_number",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "emergency_contact_relationship",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "current_job_status",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "company_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "job_title",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "industry",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "office_location",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "employment_type",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "startup_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "startup_role",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "startup_website",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "startup_domain",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "university_name",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "university_country",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "higher_studies_course",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "thesis_area",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "available_for",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "professional_summary",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "publications",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "patents",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "awards",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "college_achievements",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "employee_id",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "designation",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "highest_qualification",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "office_room_number",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "consultation_hours",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "subjects_taught",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "areas_of_expertise",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "research_publications",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "books_authored",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "projects_guided",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "funded_projects",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "research_interests",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "professional_memberships",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "profile_setup_complete",
+      "type": "boolean",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "followers",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "following",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "follow_requests",
+      "type": "ARRAY",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "token_version",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "cgpa",
+      "type": "numeric",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "date_of_birth",
+      "type": "date",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "years_of_experience",
+      "type": "integer",
+      "nullable": "YES",
+      "default": null
+    }
+  ]
+}
