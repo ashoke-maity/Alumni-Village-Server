@@ -46,6 +46,12 @@ const AdminCreateEvent = async (req, res) => {
     });
 
     await newEvent.save();
+
+    // Emit new_event socket event
+    let populatedEvent = await Event.findById(newEvent._id || newEvent.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("new_event", populatedEvent);
+
     res.status(201).json({ message: 'Event created successfully', event: newEvent });
   } catch (error) {
     res.status(500).json({ message: 'Error creating event', error: error.message });
@@ -128,6 +134,11 @@ const AdminUpdateEvent = async (req, res) => {
       return res.status(404).json({ message: 'Event not found' });
     }
 
+    // Emit eventEdited socket event
+    let populatedEvent = await Event.findById(updatedEvent._id || updatedEvent.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("eventEdited", populatedEvent);
+
     res.status(200).json({ message: 'Event updated successfully', event: updatedEvent });
   } catch (error) {
     res.status(500).json({ message: 'Error updating event', error: error.message });
@@ -158,6 +169,10 @@ const AdminDeleteEvent = async (req, res) => {
       }
     }
     await Event.findByIdAndDelete(id);
+
+    // Emit eventDeleted socket event
+    req.app.get("io").emit("eventDeleted", id);
+
     res.status(200).json({ message: 'Event deleted successfully', event });
   } catch (error) {
     res.status(500).json({ message: 'Error deleting event', error: error.message });

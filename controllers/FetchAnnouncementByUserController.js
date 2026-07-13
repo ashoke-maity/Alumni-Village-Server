@@ -2,11 +2,11 @@ const { pool } = require('../config/db');
 
 const fetchAnnouncementsByUser = async (req, res) => {
     try {
-        // Fetch all active announcements targeted for users (target != 'admin' or target is NULL)
+        // Fetch all active announcements
         const queryText = `
             SELECT * FROM alumni_village.admin_announcements 
-            WHERE is_active = true AND (target != 'admin' OR target IS NULL)
-            ORDER BY created_at DESC
+            WHERE is_active = true
+            ORDER BY created_at DESC NULLS LAST
         `;
         const result = await pool.query(queryText);
         
@@ -19,10 +19,9 @@ const fetchAnnouncementsByUser = async (req, res) => {
                 title: row.title,
                 content: row.content,
                 link: row.link,
-                createdAt: row.created_at,
-                updatedAt: row.updated_at,
-                isActive: row.is_active,
-                target: row.target
+                createdAt: row.created_at || new Date().toISOString(),
+                updatedAt: row.updated_at || new Date().toISOString(),
+                isActive: row.is_active
             };
         });
         

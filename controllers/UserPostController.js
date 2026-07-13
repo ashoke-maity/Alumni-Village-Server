@@ -7,6 +7,7 @@ const AdminAnnouncement = require("../models/AdminAnnouncementModel");
 const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const Notification = require("../models/notification");
+const { createAndEmitNotification } = require("../utils/notificationHelper");
 
 // Create a new post
 const createPost = async (req, res) => {
@@ -156,7 +157,7 @@ const getUserPosts = async (req, res) => {
 // Get all posts for feed (admin/user)
 const getAllPosts = async (req, res) => {
   try {
-    const userId = req.user._id;
+    const userId = req.user.id;
     const posts = await UserPost.find()
       .sort({ createdAt: -1 })
       .populate({
@@ -191,11 +192,16 @@ const getAllPosts = async (req, res) => {
           _id: comment._id,
           text: comment.text,
           createdAt: comment.createdAt,
-          userId: {
-            _id: comment.userId._id,
+          userId: comment.userId && typeof comment.userId === 'object' ? {
+            _id: comment.userId._id || comment.userId.id,
             FirstName: comment.userId.FirstName,
             LastName: comment.userId.LastName,
-            profileImage: comment.userId?.profileImage || "",
+            profileImage: comment.userId.profileImage || "",
+          } : {
+            _id: comment.userId || "",
+            FirstName: "Anonymous",
+            LastName: "User",
+            profileImage: "",
           },
         })),
       };
@@ -280,7 +286,7 @@ const editPost = async (req, res) => {
     if (content) update.content = content;
     // Add media update logic if needed
 
-    const post = await UserPost.findOneAndUpdate(
+    let post = await UserPost.findOneAndUpdate(
       { _id: req.params.id, userId: req.user.id },
       { $set: update },
       { new: true }
@@ -289,6 +295,9 @@ const editPost = async (req, res) => {
       return res
         .status(404)
         .json({ success: false, message: "Post not found" });
+
+    post = await post.populate("userId", "FirstName LastName profileImage");
+    req.app.get("io").emit("postEdited", post);
 
     res.status(200).json({ success: true, post });
   } catch (err) {
@@ -313,6 +322,11 @@ const likePost = async (req, res) => {
         "FirstName LastName profileImage"
       );
 
+      req.app.get("io").emit("postInteraction", {
+        postId: post._id || post.id,
+        likes: populatedPost.likes
+      });
+
       return res.status(200).json({
         message: "Post unliked successfully",
         likeCount: populatedPost.likes.length,
@@ -325,21 +339,26 @@ const likePost = async (req, res) => {
     post.likes.push(req.user.id);
     await post.save();
 
+    // Populate the likes array with user information
+    const populatedPost = await UserPost.findById(post._id).populate(
+      "likes",
+      "FirstName LastName profileImage"
+    );
+
+    req.app.get("io").emit("postInteraction", {
+      postId: post._id || post.id,
+      likes: populatedPost.likes
+    });
+
     // Notification Logic
     if (post.userId.toString() !== req.user.id) {
-      await Notification.create({
+      await createAndEmitNotification(req.app.get("io"), {
         recipient: post.userId,
         sender: req.user.id,
         type: "like",
         message: `${req.user.FirstName} ${req.user.LastName} liked your post`, // we use req.user because that's the logged in user performing the action
       });
     }
-
-    // Populate the likes array with user information
-    const populatedPost = await UserPost.findById(post._id).populate(
-      "likes",
-      "FirstName LastName profileImage"
-    );
 
     res.status(200).json({
       message: "Post liked successfully",
@@ -359,12 +378,12 @@ const unlikePost = async (req, res) => {
     if (!post) return res.status(404).json({ message: "Post not found" });
 
     // Check if user has liked the post
-    if (!post.likes.includes(req.user._id)) {
+    if (!post.likes.includes(req.user.id)) {
       return res.status(400).json({ message: "Post not liked yet" });
     }
 
     // Remove the like
-    post.likes.pull(req.user._id);
+    post.likes.pull(req.user.id);
     await post.save();
 
     // Populate the likes array with user information
@@ -372,6 +391,11 @@ const unlikePost = async (req, res) => {
       "likes",
       "FirstName LastName profileImage"
     );
+
+    req.app.get("io").emit("postInteraction", {
+      postId: post._id || post.id,
+      likes: populatedPost.likes
+    });
 
     res.status(200).json({
       message: "Post unliked successfully",
@@ -410,20 +434,30 @@ const commentOnPost = async (req, res) => {
     post.comments.push(newComment);
     await post.save();
 
+    const populatedPost = await UserPost.findById(post._id)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: post._id || post.id,
+      comments: populatedPost.comments
+    });
+
     // Notification Logic
     if (post.userId.toString() !== req.user.id) {
-      await Notification.create({
+      await createAndEmitNotification(req.app.get("io"), {
         recipient: post.userId,
         sender: req.user.id,
         type: "comment",
         message: `${req.user.FirstName} ${req.user.LastName} commented on your post`,
       });
     }
-
-    const populatedPost = await UserPost.findById(post._id).populate({
-      path: "comments.userId",
-      select: "FirstName LastName _id profileImage",
-    });
 
     const savedComment = populatedPost.comments.id(newComment._id);
 
@@ -474,21 +508,31 @@ const replyToComment = async (req, res) => {
     comment.replies.push(newReply);
     await post.save();
 
+    // Populate user details for the reply
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
+
     // Notification Logic
     if (comment.userId.toString() !== req.user.id) {
-      await Notification.create({
+      await createAndEmitNotification(req.app.get("io"), {
         recipient: comment.userId,
         sender: req.user.id,
         type: "reply",
         message: `${req.user.FirstName} ${req.user.LastName} replied to your comment`,
       });
     }
-
-    // Populate user details for the reply
-    const populatedPost = await UserPost.findById(postId).populate({
-      path: "comments.replies.userId",
-      select: "FirstName LastName profileImage",
-    });
 
     const updatedComment = populatedPost.comments.id(commentId);
     const savedReply = updatedComment.replies.id(newReply._id);
@@ -541,6 +585,21 @@ const deleteReply = async (req, res) => {
     comment.replies.pull(replyId);
     await post.save();
 
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
+
     res.status(200).json({ message: "Reply deleted successfully" });
   } catch (err) {
     console.error("Delete reply error:", err);
@@ -579,6 +638,21 @@ const editReply = async (req, res) => {
     reply.text = replyText;
     await post.save();
 
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
+
     res.status(200).json({
       message: "Reply updated successfully",
       reply: reply,
@@ -614,6 +688,21 @@ const toggleCommentLike = async (req, res) => {
     }
 
     await post.save();
+
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
 
     res.status(200).json({
       message: likeIndex > -1 ? "Comment unliked" : "Comment liked",
@@ -651,6 +740,21 @@ const editComment = async (req, res) => {
 
     comment.text = commentText;
     await post.save();
+
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
 
     res.status(200).json({
       message: "Comment updated successfully",
@@ -697,6 +801,21 @@ const toggleReplyLike = async (req, res) => {
 
     await post.save();
 
+    const populatedPost = await UserPost.findById(postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: postId,
+      comments: populatedPost.comments
+    });
+
     res.status(200).json({
       message: likeIndex > -1 ? "Reply unliked" : "Reply liked",
       likes: reply.likes,
@@ -735,6 +854,21 @@ const deleteComment = async (req, res) => {
     post.comments.splice(commentIndex, 1);
     await post.save();
 
+    const populatedPost = await UserPost.findById(req.params.postId)
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName _id profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      });
+
+    req.app.get("io").emit("postInteraction", {
+      postId: req.params.postId,
+      comments: populatedPost.comments
+    });
+
     res.status(200).json({ message: "Comment deleted successfully" });
   } catch (err) {
     console.error("Delete comment error:", err);
@@ -766,6 +900,12 @@ const savePost = async (req, res) => {
     // Add to savedBy array
     post.savedBy.push(userId);
     await post.save();
+
+    req.app.get("io").emit("postSaved", {
+      postId,
+      userId,
+      savedCount: post.savedBy.length
+    });
 
     res.status(200).json({
       message: "Post saved successfully",
@@ -932,6 +1072,12 @@ const unsavePost = async (req, res) => {
     // Remove from savedBy array
     post.savedBy.splice(savedIndex, 1);
     await post.save();
+
+    req.app.get("io").emit("postUnsaved", {
+      postId,
+      userId,
+      savedCount: post.savedBy.length
+    });
 
     res.status(200).json({
       message: "Post unsaved successfully",

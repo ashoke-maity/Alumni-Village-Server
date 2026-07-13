@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 
 const Notification = require("../models/notification");
+const { createAndEmitNotification } = require("../utils/notificationHelper");
 
 // user login
 const userLogin = async (req, res) => {
@@ -46,8 +47,7 @@ const userLogin = async (req, res) => {
         tokenVersion: user.tokenVersion,
         profileSetupComplete: user.profileSetupComplete,
       },
-      process.env.JWT_SECRET,
-      { expiresIn: "365d" }
+      process.env.JWT_SECRET
     );
 
     res.status(200).json({ status: 1, msg: "Login successful", token, profileSetupComplete: user.profileSetupComplete });
@@ -94,6 +94,9 @@ const userRegister = async (req, res) => {
     const newUser = new userDatabase(newUserData);
     await newUser.save();
 
+    // Emit userRegistered socket event
+    req.app.get("io").emit("userRegistered", newUser);
+
     const tokenPayload = {
       id: newUser._id,
       Role: newUser.Role,
@@ -109,8 +112,7 @@ const userRegister = async (req, res) => {
 
     const token = jwt.sign(
       tokenPayload,
-      process.env.JWT_SECRET,
-      { expiresIn: "365d" }
+      process.env.JWT_SECRET
     );
 
     return res.status(201).json({ status: 1, msg: "Registration successful", token });
@@ -213,8 +215,7 @@ const userGoogleSignIn = async (req, res) => {
         Email: user.Email,
         tokenVersion: user.tokenVersion,
       },
-      process.env.JWT_SECRET,
-      { expiresIn: "365d" }
+      process.env.JWT_SECRET
     );
 
     res
@@ -298,8 +299,11 @@ const sendFollowRequest = async (req, res) => {
     targetUser.FollowRequests.push(senderId);
     await targetUser.save();
 
+    // Emit userUpdated socket event
+    req.app.get("io").emit("userUpdated", targetUser);
+
     // ✅ Create a notification
-    await Notification.create({
+    await createAndEmitNotification(req.app.get("io"), {
       recipient: targetUserId,
       sender: senderId,
       type: "follow-request",
@@ -349,6 +353,10 @@ const acceptFollowRequest = async (req, res) => {
     await receiver.save();
     await requester.save();
 
+    // Emit userUpdated socket events
+    req.app.get("io").emit("userUpdated", receiver);
+    req.app.get("io").emit("userUpdated", requester);
+
     // ✅ Delete the original follow-request notification
     await Notification.findOneAndDelete({
       recipient: receiverId,
@@ -356,7 +364,7 @@ const acceptFollowRequest = async (req, res) => {
       type: "follow-request",
     });
 
-    await Notification.create({
+    await createAndEmitNotification(req.app.get("io"), {
       recipient: requesterId,
       sender: receiverId,
       type: "follow",
@@ -397,6 +405,9 @@ const rejectFollowRequest = async (req, res) => {
     receiver.FollowRequests.splice(requestIndex, 1); // Remove request
     await receiver.save();
 
+    // Emit userUpdated socket event
+    req.app.get("io").emit("userUpdated", receiver);
+
     // ✅ Delete the original follow-request notification
     await Notification.findOneAndDelete({
       recipient: receiverId,
@@ -404,7 +415,7 @@ const rejectFollowRequest = async (req, res) => {
       type: "follow-request",
     });
 
-    await Notification.create({
+    await createAndEmitNotification(req.app.get("io"), {
       recipient: requesterId,
       sender: receiverId,
       type: "follow-rejected",

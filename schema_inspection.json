@@ -1,9 +1,23 @@
 {
+  "alumni_village.admin_announcement_saved_by": [
+    {
+      "column": "announcement_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    }
+  ],
   "alumni_village.admin_announcements": [
     {
       "column": "announcement_id",
       "type": "uuid",
-      "nullable": "YES",
+      "nullable": "NO",
       "default": null
     },
     {
@@ -22,7 +36,7 @@
       "column": "is_active",
       "type": "boolean",
       "nullable": "YES",
-      "default": null
+      "default": "true"
     },
     {
       "column": "created_at",
@@ -363,6 +377,12 @@
     {
       "column": "updated_at",
       "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "last_seen",
+      "type": "character varying",
       "nullable": "YES",
       "default": null
     }
@@ -707,11 +727,77 @@
       "default": null
     }
   ],
-  "alumni_village.posts": [
+  "alumni_village.post_comments": [
+    {
+      "column": "comment_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    },
     {
       "column": "post_id",
       "type": "uuid",
       "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "text",
+      "type": "text",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "created_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": "CURRENT_TIMESTAMP"
+    },
+    {
+      "column": "updated_at",
+      "type": "timestamp with time zone",
+      "nullable": "YES",
+      "default": "CURRENT_TIMESTAMP"
+    }
+  ],
+  "alumni_village.post_likes": [
+    {
+      "column": "post_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    }
+  ],
+  "alumni_village.post_saved_by": [
+    {
+      "column": "post_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    },
+    {
+      "column": "user_id",
+      "type": "uuid",
+      "nullable": "NO",
+      "default": null
+    }
+  ],
+  "alumni_village.posts": [
+    {
+      "column": "post_id",
+      "type": "uuid",
+      "nullable": "NO",
       "default": null
     },
     {
@@ -1043,13 +1129,43 @@
       "type": "timestamp with time zone",
       "nullable": "YES",
       "default": null
+    },
+    {
+      "column": "department",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "course",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "specialization",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "batch",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
+    },
+    {
+      "column": "roll_number",
+      "type": "character varying",
+      "nullable": "YES",
+      "default": null
     }
   ],
   "alumni_village.users": [
     {
       "column": "user_id",
       "type": "uuid",
-      "nullable": "YES",
+      "nullable": "NO",
       "default": null
     },
     {

@@ -41,6 +41,12 @@ const createStory = async (req, res) => {
       adminId, // Save adminId if available
     });
     const savedStory = await newStory.save();
+
+    // Emit new_story socket event
+    let populatedStory = await Story.findById(savedStory._id || savedStory.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("new_story", populatedStory);
+
     res.status(201).json({
       message: "Story submitted successfully!",
       story: savedStory,
@@ -90,6 +96,10 @@ const deleteStory = async (req, res) => {
       }
     }
     await Story.findByIdAndDelete(id);
+
+    // Emit storyDeleted socket event
+    req.app.get("io").emit("storyDeleted", id);
+
     res.status(200).json({ message: "Story deleted successfully" });
   } catch (error) {
     console.error("Error deleting story:", error);
@@ -157,6 +167,12 @@ const EditStory = async (req, res) => {
     if (!updatedStory) {
       return res.status(404).json({ message: "Story not found" });
     }
+
+    // Emit storyEdited socket event
+    let populatedStory = await Story.findById(updatedStory._id || updatedStory.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("storyEdited", populatedStory);
+
     res.status(200).json({
       message: "Story updated successfully!",
       story: updatedStory,

@@ -17,6 +17,12 @@ const createAnnouncement = async (req, res) => {
       adminId: req.admin._id // Track admin ownership
     });
     await newAnnouncement.save();
+
+    // Emit newAnnouncement socket event
+    let populatedAnnouncement = await Announcement.findById(newAnnouncement._id || newAnnouncement.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("newAnnouncement", populatedAnnouncement);
+
     return res
       .status(201)
       .json({
@@ -52,6 +58,12 @@ const updateAnnouncement = async (req, res) => {
     if (!updatedAnnouncement) {
       return res.status(404).json({ message: "Announcement not found" });
     }
+
+    // Emit announcementEdited socket event
+    let populatedAnnouncement = await Announcement.findById(updatedAnnouncement._id || updatedAnnouncement.id)
+      .populate("adminId", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("announcementEdited", populatedAnnouncement);
+
     return res.status(200).json({
       message: "Announcement updated successfully",
       announcement: updatedAnnouncement,
@@ -76,6 +88,10 @@ const deleteAnnouncement = async (req, res) => {
     }
 
     await Announcement.findByIdAndDelete(id);
+
+    // Emit announcementDeleted socket event
+    req.app.get("io").emit("announcementDeleted", id);
+
     const deletedAnnouncement = announcement;
     return res.status(200).json({
       message: "Announcement deleted successfully",

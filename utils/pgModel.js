@@ -191,11 +191,37 @@ function toDbColumn(modelKey) {
     .toLowerCase();
 }
 
-function mapRow(row) {
+function mapRow(row, tableName, primaryKeyName) {
   if (!row) return null;
   const model = {};
   for (const key in row) {
-    const modelKey = dbToModelMap[key] || key;
+    let modelKey;
+    if (primaryKeyName && key === primaryKeyName) {
+      modelKey = '_id';
+    } else if (key === 'user_id' && primaryKeyName !== 'user_id') {
+      modelKey = 'userId';
+    } else if (key === 'admin_id' && primaryKeyName !== 'admin_id') {
+      modelKey = 'adminId';
+    } else if (key === 'developer_id' && primaryKeyName !== 'developer_id') {
+      modelKey = 'developerId';
+    } else if (key === 'job_id' && primaryKeyName !== 'job_id') {
+      modelKey = 'jobId';
+    } else if (key === 'event_id' && primaryKeyName !== 'event_id') {
+      modelKey = 'eventId';
+    } else if (key === 'story_id' && primaryKeyName !== 'story_id') {
+      modelKey = 'storyId';
+    } else if (key === 'announcement_id' && primaryKeyName !== 'announcement_id') {
+      modelKey = 'announcementId';
+    } else if (key === 'comment_id' && primaryKeyName !== 'comment_id') {
+      modelKey = 'commentId';
+    } else if (key === 'message_id' && primaryKeyName !== 'message_id') {
+      modelKey = 'messageId';
+    } else if (key === 'notification_id' && primaryKeyName !== 'notification_id') {
+      modelKey = 'notificationId';
+    } else {
+      modelKey = dbToModelMap[key] || key;
+    }
+    
     model[modelKey] = row[key];
     
     // Create camelCase/PascalCase aliases dynamically
@@ -232,6 +258,14 @@ const relationsConfig = {
     likes: { table: 'event_likes', foreignKey: 'event_id', targetKey: 'user_id', type: 'mock' }, // jobs don't have likes table, mock it
     savedBy: { table: 'admin_job_saved_by', foreignKey: 'job_id', targetKey: 'user_id', type: 'many' },
     comments: { table: 'admin_job_comments', foreignKey: 'job_id', type: 'comments' }
+  },
+  'posts': {
+    likes: { table: 'post_likes', foreignKey: 'post_id', targetKey: 'user_id', type: 'many' },
+    savedBy: { table: 'post_saved_by', foreignKey: 'post_id', targetKey: 'user_id', type: 'many' },
+    comments: { table: 'post_comments', foreignKey: 'post_id', type: 'comments' }
+  },
+  'admin_announcements': {
+    savedBy: { table: 'admin_announcement_saved_by', foreignKey: 'announcement_id', targetKey: 'user_id', type: 'many' }
   }
 };
 
@@ -271,7 +305,7 @@ async function loadRelations(tableName, recordId, targetObj) {
         `SELECT * FROM alumni_village.${rel.table} WHERE "${rel.foreignKey}" = $1 ORDER BY created_at ASC`,
         [recordId]
       );
-      const arr = res.rows.map(row => mapRow(row));
+      const arr = res.rows.map(row => mapRow(row, rel.table, 'comment_id'));
       arr.id = targetObj[field].id;
       targetObj[field] = arr;
     }
@@ -343,7 +377,7 @@ async function saveRelations(tableName, recordId, targetObj) {
   }
 }
 
-function buildWhereClause(query, primaryKeyName) {
+function buildWhereClause(query, primaryKeyName, tableName) {
   const clauses = [];
   const values = [];
 
@@ -351,9 +385,28 @@ function buildWhereClause(query, primaryKeyName) {
     return { clauses, values };
   }
 
+  const config = tableName ? relationsConfig[tableName] : null;
+
   for (const key in query) {
-    const colName = key === '_id' || key === 'id' ? primaryKeyName : (modelToDbMap[key] || toDbColumn(key));
     const value = query[key];
+
+    // Check if key is a relation
+    if (config && config[key]) {
+      const rel = config[key];
+      if (rel.type === 'many') {
+        const nextIndex = values.length + 1;
+        if (value && typeof value === 'object' && value.$in) {
+          values.push(value.$in);
+          clauses.push(`"${primaryKeyName}" IN (SELECT "${rel.foreignKey}" FROM alumni_village.${rel.table} WHERE "${rel.targetKey}" = ANY($${nextIndex}))`);
+        } else {
+          values.push(value);
+          clauses.push(`"${primaryKeyName}" IN (SELECT "${rel.foreignKey}" FROM alumni_village.${rel.table} WHERE "${rel.targetKey}" = $${nextIndex})`);
+        }
+        continue;
+      }
+    }
+
+    const colName = key === '_id' || key === 'id' ? primaryKeyName : (modelToDbMap[key] || toDbColumn(key));
 
     if (value && typeof value === 'object' && !Array.isArray(value) && !(value instanceof Date)) {
       const entries = Object.entries(value);
@@ -426,6 +479,7 @@ class QueryChain {
   sort(by) { return this; }
   limit(n) { return this; }
   skip(n) { return this; }
+  lean() { return this; }
 
   async then(onfulfilled, onrejected) {
     try {
@@ -506,6 +560,62 @@ function createPgModel(tableName, primaryKeyName) {
       this.comments.id = function(id) {
         return this.find(c => String(c._id || c.commentId || c.comment_id) === String(id));
       };
+    }
+
+    toObject() {
+      // Return a plain copy of the instance properties, excluding helper functions
+      const copy = {};
+      for (const key in this) {
+        if (typeof this[key] !== 'function') {
+          copy[key] = this[key];
+        }
+      }
+      return copy;
+    }
+
+    async populate(path, selectFields) {
+      const populatePaths = [];
+      if (typeof path === 'object' && path !== null) {
+        populatePaths.push(path);
+      } else {
+        populatePaths.push({ path, selectFields });
+      }
+
+      for (const pop of populatePaths) {
+        const p = pop.path;
+        if (!p) continue;
+
+        const idValue = this[p];
+        if (!idValue) continue;
+
+        let targetModel = null;
+        if (p === 'userId' || p === 'user' || p === 'likes' || p === 'followers' || p === 'following') {
+          targetModel = require('../models/userModel');
+        } else if (p === 'postedByAdmin' || p === 'adminId' || p === 'admin' || p === 'invitedBy') {
+          targetModel = require('../models/adminModel');
+        } else if (p === 'postedByDeveloper') {
+          targetModel = require('../models/developerModel');
+        }
+
+        if (!targetModel) continue;
+
+        if (Array.isArray(idValue)) {
+          const resolvedList = [];
+          for (const id of idValue) {
+            if (typeof id === 'string') {
+              const item = await targetModel.findById(id);
+              if (item) resolvedList.push(item);
+            } else {
+              resolvedList.push(id);
+            }
+          }
+          this[p] = resolvedList;
+        } else if (typeof idValue === 'string') {
+          const item = await targetModel.findById(idValue);
+          if (item) this[p] = item;
+        }
+      }
+      return this;
     }
 
     async save() {
@@ -599,7 +709,7 @@ function createPgModel(tableName, primaryKeyName) {
         queryText = `UPDATE alumni_village.${tableName} SET ${setClauses.join(', ')} WHERE "${primaryKeyName}" = $${updateValues.length} RETURNING *`;
         
         const res = await pool.query(queryText, updateValues);
-        const mapped = mapRow(res.rows[0]);
+        const mapped = mapRow(res.rows[0], tableName, primaryKeyName);
         Object.assign(this, mapped);
         
         // Save relations
@@ -613,7 +723,7 @@ function createPgModel(tableName, primaryKeyName) {
 
         queryText = `INSERT INTO alumni_village.${tableName} (${columns.join(', ')}) VALUES (${placeholders.join(', ')}) RETURNING *`;
         const res = await pool.query(queryText, values);
-        const mapped = mapRow(res.rows[0]);
+        const mapped = mapRow(res.rows[0], tableName, primaryKeyName);
         Object.assign(this, mapped);
 
         // Save relations
@@ -624,13 +734,13 @@ function createPgModel(tableName, primaryKeyName) {
 
     static findOne(query) {
       const promise = (async () => {
-        const { clauses, values } = buildWhereClause(query, primaryKeyName);
+        const { clauses, values } = buildWhereClause(query, primaryKeyName, tableName);
         const wherePart = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
         const queryText = `SELECT * FROM alumni_village.${tableName} ${wherePart} LIMIT 1`;
         const res = await pool.query(queryText, values);
         if (res.rows.length === 0) return null;
         
-        const instance = new this(mapRow(res.rows[0]));
+        const instance = new this(mapRow(res.rows[0], tableName, primaryKeyName));
         const recordId = instance._id || instance.id;
         await loadRelations(tableName, recordId, instance);
         return instance;
@@ -644,12 +754,12 @@ function createPgModel(tableName, primaryKeyName) {
 
     static find(query = {}) {
       const promise = (async () => {
-        const { clauses, values } = buildWhereClause(query, primaryKeyName);
+        const { clauses, values } = buildWhereClause(query, primaryKeyName, tableName);
         const wherePart = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
         const queryText = `SELECT * FROM alumni_village.${tableName} ${wherePart}`;
         const res = await pool.query(queryText, values);
         
-        const instances = res.rows.map(row => new this(mapRow(row)));
+        const instances = res.rows.map(row => new this(mapRow(row, tableName, primaryKeyName)));
         for (const inst of instances) {
           const recordId = inst._id || inst.id;
           await loadRelations(tableName, recordId, inst);
@@ -697,7 +807,7 @@ function createPgModel(tableName, primaryKeyName) {
 
     static deleteMany(query = {}) {
       const promise = (async () => {
-        const { clauses, values } = buildWhereClause(query, primaryKeyName);
+        const { clauses, values } = buildWhereClause(query, primaryKeyName, tableName);
         const wherePart = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
         const queryText = `DELETE FROM alumni_village.${tableName} ${wherePart}`;
         const res = await pool.query(queryText, values);
@@ -708,7 +818,7 @@ function createPgModel(tableName, primaryKeyName) {
 
     static countDocuments(query = {}) {
       const promise = (async () => {
-        const { clauses, values } = buildWhereClause(query, primaryKeyName);
+        const { clauses, values } = buildWhereClause(query, primaryKeyName, tableName);
         const wherePart = clauses.length > 0 ? `WHERE ${clauses.join(' AND ')}` : '';
         const queryText = `SELECT COUNT(*)::int as count FROM alumni_village.${tableName} ${wherePart}`;
         const res = await pool.query(queryText, values);

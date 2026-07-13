@@ -46,8 +46,7 @@ const adminLogin = async (req, res) => {
 
     const token = jwt.sign(
       { id: admin._id, Role: admin.Role, tokenVersion: admin.tokenVersion },
-      process.env.JWT_SECRET,
-      { expiresIn: "365d" } // Token valid for 1 year
+      process.env.JWT_SECRET
     );
 
     res.status(200).json({

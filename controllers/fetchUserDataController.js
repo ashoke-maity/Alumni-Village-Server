@@ -107,6 +107,9 @@ const adminUpdateUser = async (req, res) => {
       return res.status(404).json({ status: 0, msg: "User not found" });
     }
 
+    // Emit userUpdated socket event
+    req.app.get("io").emit("userUpdated", updatedUser);
+
     res.status(200).json({
       status: 1,
       msg: "User updated successfully",

@@ -83,6 +83,11 @@ app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cors(corsOptions));
 
+// server checking connection
+app.get('/', (req, res) => {
+    res.status(200).json({ message: 'Server is running' });
+});
+
 // routes
 const developerRoutes = require('./routes/developerRoutes');
 app.use(process.env.DEVELOPER_ROUTE, developerRoutes); // developer URL

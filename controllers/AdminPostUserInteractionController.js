@@ -64,7 +64,7 @@ const commentOnAdminPost = async (req, res) => {
         if (!post) return res.status(404).json({ message: "Post not found" });
 
         const newComment = {
-            _id: new mongoose.Types.ObjectId(),
+            _id: require('crypto').randomUUID(),
             userId,
             text: commentText,
             createdAt: new Date(),
@@ -118,7 +118,7 @@ const replyToAdminPostComment = async (req, res) => {
         if (!comment) return res.status(404).json({ message: "Comment not found" });
 
         const newReply = {
-            _id: new mongoose.Types.ObjectId(),
+            _id: require('crypto').randomUUID(),
             userId,
             text: replyText,
             createdAt: new Date(),

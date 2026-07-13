@@ -259,8 +259,7 @@ const setupProfile = async (req, res) => {
         tokenVersion: updatedUser.tokenVersion,
         profileSetupComplete: updatedUser.profileSetupComplete,
       },
-      process.env.JWT_SECRET,
-      { expiresIn: "365d" }
+      process.env.JWT_SECRET
     );
 
     return res.status(200).json({ status: 1, msg: "Profile setup complete", user: updatedUser, token });

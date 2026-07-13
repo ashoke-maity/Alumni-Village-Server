@@ -92,6 +92,9 @@ const AdminDeleteUserPost = async (req,res) => {
     
         // Delete the post
         await UserPost.findByIdAndDelete(postId);
+
+        // Emit socket event for real-time update
+        req.app.get("io").emit("postDeleted", postId);
     
         res.status(200).json({ success: true, message: 'Post deleted successfully' });
     } catch (error) {

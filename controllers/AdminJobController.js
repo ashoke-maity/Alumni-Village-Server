@@ -72,6 +72,11 @@ const postJobByAdmin = async (req, res) => {
 
     await newJob.save();
 
+    // Emit new_job socket event
+    let populatedJob = await AdminJob.findById(newJob._id || newJob.id)
+      .populate("postedByAdmin", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("new_job", populatedJob);
+
     res
       .status(201)
       .json({ status: 1, msg: "Job posted successfully", job: newJob });
@@ -194,6 +199,11 @@ const EditJobsByAdmin = async (req, res) => {
 
     await job.save();
 
+    // Emit jobEdited socket event
+    let populatedJob = await AdminJob.findById(job._id || job.id)
+      .populate("postedByAdmin", "FirstName LastName Email Role ProfileImage");
+    req.app.get("io").emit("jobEdited", populatedJob);
+
     res.status(200).json({ status: 1, msg: "Job updated successfully", job });
   } catch (error) {
     console.log("Error in EditJobsByAdmin:", error);
@@ -240,7 +250,11 @@ const deleteJobByAdmin = async (req, res) => {
       }
     }
 
-    await AdminJob.findByIdAndDelete(id);
+    await AdminJob.findByIdAndDelete(req.params.id);
+    
+    // Emit jobDeleted socket event
+    req.app.get("io").emit("jobDeleted", req.params.id);
+
     res.status(200).json({ status: 1, msg: "Job deleted successfully" });
   } catch (err) {
     res
