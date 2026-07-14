@@ -44,6 +44,7 @@ const {
 } = require("../controllers/userController");
 const { setupProfile } = require("../controllers/profileSetupController");
 const verifyUserToken = require("../middlewares/userAuthMiddleware");
+const { getUserActivities } = require("../controllers/UserPostController");
 
 // register
 router.post("/user/register", userRegister);
@@ -89,6 +90,9 @@ router.post("/remove-follower", verifyUserToken, removeFollower);
 
 //  unfollow user
 router.post("/unfollow", verifyUserToken, unfollowUser);
+
+// get user activities (posts liked or commented by the user)
+router.get("/user/activities", verifyUserToken, getUserActivities);
 
 // get user profile
 router.get("/user/:userId", verifyUserToken, getUserProfile);

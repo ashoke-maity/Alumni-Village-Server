@@ -83,14 +83,14 @@ const commentOnAdminPost = async (req, res) => {
         res.status(201).json({
             message: "Comment added",
             comment: {
-                _id: savedComment._id,
-                text: savedComment.text,
-                createdAt: savedComment.createdAt,
+                _id: savedComment?._id || newComment._id,
+                text: savedComment?.text || newComment.text,
+                createdAt: savedComment?.createdAt || newComment.createdAt,
                 userId: {
-                    _id: savedComment.userId._id,
-                    FirstName: savedComment.userId.FirstName,
-                    LastName: savedComment.userId.LastName,
-                    profileImage: savedComment.userId.profileImage || "",
+                    _id: savedComment?.userId?._id || req.user.id,
+                    FirstName: savedComment?.userId?.FirstName || req.user.FirstName,
+                    LastName: savedComment?.userId?.LastName || req.user.LastName,
+                    profileImage: savedComment?.userId?.profileImage || req.user.profileImage || "",
                 },
             },
         });
@@ -121,6 +121,7 @@ const replyToAdminPostComment = async (req, res) => {
             _id: require('crypto').randomUUID(),
             userId,
             text: replyText,
+            likes: [],
             createdAt: new Date(),
         };
 
@@ -134,20 +135,19 @@ const replyToAdminPostComment = async (req, res) => {
         });
 
         const updatedComment = populatedPost.comments.id(commentId);
-        const savedReply = updatedComment.replies.id(newReply._id);
-
+        const savedReply = updatedComment?.replies?.id ? updatedComment.replies.id(newReply._id) : null;
 
         res.status(201).json({
             message: "Reply added successfully",
             reply: {
-                _id: savedReply._id,
-                text: savedReply.text,
-                createdAt: savedReply.createdAt,
+                _id: savedReply?._id || newReply._id,
+                text: savedReply?.text || newReply.text,
+                createdAt: savedReply?.createdAt || newReply.createdAt,
                 userId: {
-                    _id: savedReply.userId._id,
-                    FirstName: savedReply.userId.FirstName,
-                    LastName: savedReply.userId.LastName,
-                    profileImage: savedReply.userId.profileImage || "",
+                    _id: savedReply?.userId?._id || req.user.id,
+                    FirstName: savedReply?.userId?.FirstName || req.user.FirstName,
+                    LastName: savedReply?.userId?.LastName || req.user.LastName,
+                    profileImage: savedReply?.userId?.profileImage || req.user.profileImage || "",
                 },
             },
         });

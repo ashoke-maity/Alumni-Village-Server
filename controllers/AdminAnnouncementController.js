@@ -50,6 +50,14 @@ const updateAnnouncement = async (req, res) => {
   try {
     const { id } = req.params;
     const { title, content } = req.body;
+    const announcement = await Announcement.findById(id);
+    if (!announcement) {
+      return res.status(404).json({ message: "Announcement not found" });
+    }
+    if (announcement.developerId) {
+      return res.status(403).json({ message: "Admins cannot modify Developer posts" });
+    }
+
     const updatedAnnouncement = await Announcement.findByIdAndUpdate(
       id,
       { title, content },

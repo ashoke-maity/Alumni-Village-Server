@@ -18,6 +18,10 @@ const createAnnouncement = async (req, res) => {
             developerId: req.developer._id // Track developer ownership
         });
         await newAnnouncement.save();
+
+        // Emit newAnnouncement socket event
+        req.app.get("io").emit("newAnnouncement", newAnnouncement);
+
         return res
             .status(201)
             .json({
@@ -62,6 +66,10 @@ const updateAnnouncement = async (req, res) => {
         if (!updatedAnnouncement) {
             return res.status(404).json({ message: "Announcement not found" });
         }
+
+        // Emit announcementEdited socket event
+        req.app.get("io").emit("announcementEdited", updatedAnnouncement);
+
         return res.status(200).json({
             message: "Announcement updated successfully",
             announcement: updatedAnnouncement,
@@ -87,6 +95,10 @@ const deleteAnnouncement = async (req, res) => {
         }
 
         await Announcement.findByIdAndDelete(id);
+
+        // Emit announcementDeleted socket event
+        req.app.get("io").emit("announcementDeleted", id);
+
         const deletedAnnouncement = announcement; // For response compatibility
         if (!deletedAnnouncement) {
             return res.status(404).json({ message: "Announcement not found" });

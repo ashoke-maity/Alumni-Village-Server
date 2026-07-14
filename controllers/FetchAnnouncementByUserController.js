@@ -2,10 +2,9 @@ const { pool } = require('../config/db');
 
 const fetchAnnouncementsByUser = async (req, res) => {
     try {
-        // Fetch all active announcements
         const queryText = `
             SELECT * FROM alumni_village.admin_announcements 
-            WHERE is_active = true
+            WHERE is_active = true AND (target IS NULL OR target != 'admin')
             ORDER BY created_at DESC NULLS LAST
         `;
         const result = await pool.query(queryText);

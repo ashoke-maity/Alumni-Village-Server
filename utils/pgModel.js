@@ -145,6 +145,9 @@ const dbToModelMap = {
   // Announcements
   announcement_id: '_id',
   is_active: 'isActive',
+  developer_id: 'developerId',
+  admin_id: 'adminId',
+  target: 'target',
 
   // Invitations
   admin_invitation_id: '_id',
@@ -158,6 +161,9 @@ const dbToModelMap = {
   // Posts
   post_id: '_id',
   post_type: 'postType',
+  job_details: 'jobDetails',
+  event_details: 'eventDetails',
+  donation_details: 'donationDetails',
 
   // Comments
   comment_id: '_id',
@@ -210,6 +216,8 @@ function mapRow(row, tableName, primaryKeyName) {
       modelKey = 'eventId';
     } else if (key === 'story_id' && primaryKeyName !== 'story_id') {
       modelKey = 'storyId';
+    } else if (key === 'post_id' && primaryKeyName !== 'post_id') {
+      modelKey = 'postId';
     } else if (key === 'announcement_id' && primaryKeyName !== 'announcement_id') {
       modelKey = 'announcementId';
     } else if (key === 'comment_id' && primaryKeyName !== 'comment_id') {
@@ -305,7 +313,26 @@ async function loadRelations(tableName, recordId, targetObj) {
         `SELECT * FROM alumni_village.${rel.table} WHERE "${rel.foreignKey}" = $1 ORDER BY created_at ASC`,
         [recordId]
       );
-      const arr = res.rows.map(row => mapRow(row, rel.table, 'comment_id'));
+      const arr = res.rows.map(row => {
+        const comment = mapRow(row, rel.table, 'comment_id');
+        comment.replies = comment.replies || [];
+        comment.replies.id = function(id) {
+          return this.find(r => String(r._id || r.replyId || r.reply_id) === String(id));
+        };
+        comment.replies.pull = function(id) {
+          const idx = this.findIndex(r => String(r._id || r.replyId || r.reply_id) === String(id));
+          if (idx > -1) this.splice(idx, 1);
+        };
+        for (const reply of comment.replies) {
+          reply.likes = reply.likes || [];
+        }
+        comment.likes = comment.likes || [];
+        comment.likes.pull = function(val) {
+          const idx = this.indexOf(val);
+          if (idx > -1) this.splice(idx, 1);
+        };
+        return comment;
+      });
       arr.id = targetObj[field].id;
       targetObj[field] = arr;
     }
@@ -358,9 +385,21 @@ async function saveRelations(tableName, recordId, targetObj) {
         if (!id || !existing.includes(String(id))) {
           const uuid = id || require('crypto').randomUUID();
           await pool.query(
-            `INSERT INTO alumni_village.${rel.table} (comment_id, "${rel.foreignKey}", user_id, text, created_at)
-             VALUES ($1, $2, $3, $4, $5)`,
-            [uuid, recordId, comment.userId || comment.user_id, comment.text, comment.createdAt || new Date()]
+            `INSERT INTO alumni_village.${rel.table} (comment_id, "${rel.foreignKey}", user_id, text, created_at, likes)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [uuid, recordId, comment.userId || comment.user_id, comment.text, comment.createdAt || new Date(), comment.likes || []]
+          );
+        } else {
+          console.log("UPDATING comment in DB, id:", id);
+          console.log("comment.text:", comment.text);
+          console.log("comment.replies to save:", comment.replies);
+          const repliesStr = JSON.stringify(comment.replies || []);
+          console.log("serialized replies:", repliesStr);
+          await pool.query(
+            `UPDATE alumni_village.${rel.table}
+             SET text = $1, likes = $2, replies = $3
+             WHERE comment_id = $4`,
+            [comment.text, comment.likes || [], repliesStr, id]
           );
         }
       }
@@ -506,40 +545,108 @@ class QueryChain {
       const path = pop.path;
       if (!path) continue;
       
-      const idValue = record[path];
-      if (!idValue) continue;
+      const parts = path.split('.');
+      await resolveNestedPath(record, parts, 0);
+    }
+    return record;
+  }
+}
 
-      let targetModel = null;
-      if (path === 'userId' || path === 'user' || path === 'likes' || path === 'followers' || path === 'following') {
-        targetModel = require('../models/userModel');
-      } else if (path === 'postedByAdmin' || path === 'adminId' || path === 'admin' || path === 'invitedBy') {
-        targetModel = require('../models/adminModel');
-      } else if (path === 'postedByDeveloper') {
-        targetModel = require('../models/developerModel');
-      }
+async function resolveNestedPath(record, parts, index) {
+  if (!record) return;
+  const currentKey = parts[index];
+  const isLast = index === parts.length - 1;
 
-      if (!targetModel) continue;
+  if (Array.isArray(record)) {
+    for (const item of record) {
+      await resolveNestedPath(item, parts, index);
+    }
+    return;
+  }
 
-      if (Array.isArray(idValue)) {
-        const resolvedList = [];
-        for (const id of idValue) {
+  const value = record[currentKey];
+  if (!value) return;
+
+  if (isLast) {
+    let targetModel = null;
+    if (currentKey === 'userId' || currentKey === 'user' || currentKey === 'likes' || currentKey === 'followers' || currentKey === 'following') {
+      targetModel = require('../models/userModel');
+    } else if (currentKey === 'postedByAdmin' || currentKey === 'adminId' || currentKey === 'admin' || currentKey === 'invitedBy') {
+      targetModel = require('../models/adminModel');
+    } else if (currentKey === 'postedByDeveloper') {
+      targetModel = require('../models/developerModel');
+    }
+
+    if (!targetModel) return;
+
+    if (Array.isArray(value)) {
+      const resolvedList = [];
+      for (const id of value) {
+        if (id && typeof id === 'object') {
+          resolvedList.push(id);
+        } else if (id && typeof id === 'string') {
           const item = await targetModel.findById(id);
           if (item) resolvedList.push(item);
         }
-        record[path] = resolvedList;
-      } else {
-        const item = await targetModel.findById(idValue);
-        if (item) record[path] = item;
       }
+      record[currentKey] = resolvedList;
+    } else if (value && typeof value === 'object') {
+      // Already resolved/populated
+    } else if (value && typeof value === 'string') {
+      const item = await targetModel.findById(value);
+      if (item) record[currentKey] = item;
     }
-    return record;
+  } else {
+    await resolveNestedPath(value, parts, index + 1);
   }
 }
 
 function createPgModel(tableName, primaryKeyName) {
   return class Model {
     constructor(instanceData = {}) {
-      Object.assign(this, instanceData);
+      this._values = {};
+      
+      for (const key in instanceData) {
+        if (key === 'likes' || key === 'comments' || key === 'savedBy') {
+          this[key] = instanceData[key];
+          continue;
+        }
+        
+        this._values[key] = instanceData[key];
+        
+        const firstChar = key.charAt(0);
+        const isUpper = firstChar === firstChar.toUpperCase();
+        const aliasKey = isUpper 
+          ? firstChar.toLowerCase() + key.slice(1)
+          : firstChar.toUpperCase() + key.slice(1);
+
+        if (!(key in this)) {
+          Object.defineProperty(this, key, {
+            get: () => this._values[key],
+            set: (val) => {
+              this._values[key] = val;
+              if (aliasKey !== key) {
+                this._values[aliasKey] = val;
+              }
+            },
+            enumerable: true,
+            configurable: true
+          });
+        }
+        
+        if (aliasKey !== key && !(aliasKey in this)) {
+          this._values[aliasKey] = instanceData[key];
+          Object.defineProperty(this, aliasKey, {
+            get: () => this._values[aliasKey],
+            set: (val) => {
+              this._values[aliasKey] = val;
+              this._values[key] = val;
+            },
+            enumerable: true,
+            configurable: true
+          });
+        }
+      }
       
       if (tableName === 'users') {
         this.Role = this.Role || 'user';
@@ -585,35 +692,8 @@ function createPgModel(tableName, primaryKeyName) {
         const p = pop.path;
         if (!p) continue;
 
-        const idValue = this[p];
-        if (!idValue) continue;
-
-        let targetModel = null;
-        if (p === 'userId' || p === 'user' || p === 'likes' || p === 'followers' || p === 'following') {
-          targetModel = require('../models/userModel');
-        } else if (p === 'postedByAdmin' || p === 'adminId' || p === 'admin' || p === 'invitedBy') {
-          targetModel = require('../models/adminModel');
-        } else if (p === 'postedByDeveloper') {
-          targetModel = require('../models/developerModel');
-        }
-
-        if (!targetModel) continue;
-
-        if (Array.isArray(idValue)) {
-          const resolvedList = [];
-          for (const id of idValue) {
-            if (typeof id === 'string') {
-              const item = await targetModel.findById(id);
-              if (item) resolvedList.push(item);
-            } else {
-              resolvedList.push(id);
-            }
-          }
-          this[p] = resolvedList;
-        } else if (typeof idValue === 'string') {
-          const item = await targetModel.findById(idValue);
-          if (item) this[p] = item;
-        }
+        const parts = p.split('.');
+        await resolveNestedPath(this, parts, 0);
       }
       return this;
     }
@@ -685,7 +765,7 @@ function createPgModel(tableName, primaryKeyName) {
         
         for (const key in this) {
           if (key === '_id' || key === 'id' || key === 'likes' || key === 'comments' || key === 'savedBy') continue;
-          const colName = modelToDbMap[key] || toDbColumn(key);
+          const colName = modelToDbMap[key.toLowerCase()] || toDbColumn(key);
 
           // Skip any fields that don't exist as columns in the database table
           if (validColumns.size > 0 && !validColumns.has(colName)) continue;

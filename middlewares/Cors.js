@@ -2,8 +2,8 @@ const dotenv = require('dotenv').config();
 
 const allowedOrigins = [
   process.env.CLIENT_ROUTE,
-  process.env.ADMIN_CLIENT_ROUTE || 'http://localhost:5174',
-  process.env.SUPERADMIN_CLIENT_ROUTE || 'http://localhost:5175'
+  process.env.ADMIN_CLIENT_ROUTE,
+  process.env.SUPERADMIN_CLIENT_ROUTE
 ].filter(Boolean);
 
 const corsOptions = {

@@ -1,39 +1,4 @@
-// Mock mongoose to return UUIDs instead of MongoDB ObjectIds for Postgres compatibility
-const Module = require('module');
-const originalRequire = Module.prototype.require;
-Module.prototype.require = function (id) {
-  if (id === 'mongoose') {
-    const crypto = require('crypto');
-    function MockObjectId(str) {
-      if (!(this instanceof MockObjectId)) {
-        return str || crypto.randomUUID();
-      }
-      this.str = str || crypto.randomUUID();
-    }
-    MockObjectId.prototype.toString = function() {
-      return this.str;
-    };
-    MockObjectId.prototype.valueOf = function() {
-      return this.str;
-    };
-
-    return {
-      Types: {
-        ObjectId: MockObjectId
-      },
-      Schema: class Schema {
-        constructor() {
-          this.pre = () => {};
-        }
-      },
-      model: function(name, schema) {
-        return {};
-      }
-    };
-  }
-  return originalRequire.apply(this, arguments);
-};
-
+// Nodemon trigger comment for schema update
 const dotenv = require('dotenv').config();
 const express = require('express');
 const http = require('http'); // new
@@ -90,41 +55,41 @@ app.get('/', (req, res) => {
 
 // routes
 const developerRoutes = require('./routes/developerRoutes');
-app.use(process.env.DEVELOPER_ROUTE, developerRoutes); // developer URL
-app.use(process.env.DEVELOPER_ROUTE, DeveloperAnnouncementRouter);
-app.use(process.env.DEVELOPER_ROUTE, DeveloperStatRouter);
-app.use(process.env.DEVELOPER_ROUTE, DeveloperJobRouter);
-app.use(process.env.DEVELOPER_ROUTE, DeveloperEventRouter);
-app.use(process.env.DEVELOPER_ROUTE, DeveloperStoryRouter);
-app.use(process.env.DEVELOPER_ROUTE, DeveloperManagementRouter);
-app.use(process.env.ADMIN_ROUTE, adminRoutes); // admin URL
-app.use(process.env.USER_ROUTE, userRouters); //user URL
-app.use(process.env.ADMIN_ROUTE, adminjobRouter); // admin job URL
-app.use(process.env.ADMIN_ROUTE, AdminEventRouter); // admin event route
-app.use(process.env.ADMIN_ROUTE, AdminStoryRouter) // admin success story post
-app.use(process.env.USER_ROUTE, UserPostRouter) // user can post anything
-app.use(process.env.USER_ROUTE, UserInteractionWithAdminRouter); // user interaction with admin posts
-app.use(process.env.ADMIN_ROUTE, AnnouncementRouter); // admin can see announcements
-app.use(process.env.ADMIN_ROUTE, StatRouter); // admin can see stats
-app.use(process.env.ADMIN_ROUTE, AdminManagementRouter); // admin management routes
-app.use(process.env.ADMIN_ROUTE, AdminInvitationRouter); // admin invitation routes
-app.use(process.env.ADMIN_ROUTE, UserInvitationRoutes); // admin create user invitation
-app.use(process.env.USER_ROUTE, UserInvitationRoutes); // user accept invitation
+app.use('/alumniConnect/developer-portal', developerRoutes); // developer URL
+app.use('/alumniConnect/developer-portal', DeveloperAnnouncementRouter);
+app.use('/alumniConnect/developer-portal', DeveloperStatRouter);
+app.use('/alumniConnect/developer-portal', DeveloperJobRouter);
+app.use('/alumniConnect/developer-portal', DeveloperEventRouter);
+app.use('/alumniConnect/developer-portal', DeveloperStoryRouter);
+app.use('/alumniConnect/developer-portal', DeveloperManagementRouter);
+app.use('/alumniConnect/admin-portal', adminRoutes); // admin URL
+app.use('/alumniConnect', userRouters); //user URL
+app.use('/alumniConnect/admin-portal', adminjobRouter); // admin job URL
+app.use('/alumniConnect/admin-portal', AdminEventRouter); // admin event route
+app.use('/alumniConnect/admin-portal', AdminStoryRouter) // admin success story post
+app.use('/alumniConnect', UserPostRouter) // user can post anything
+app.use('/alumniConnect', UserInteractionWithAdminRouter); // user interaction with admin posts
+app.use('/alumniConnect/admin-portal', AnnouncementRouter); // admin can see announcements
+app.use('/alumniConnect/admin-portal', StatRouter); // admin can see stats
+app.use('/alumniConnect/admin-portal', AdminManagementRouter); // admin management routes
+app.use('/alumniConnect/admin-portal', AdminInvitationRouter); // admin invitation routes
+app.use('/alumniConnect/admin-portal', UserInvitationRoutes); // admin create user invitation
+app.use('/alumniConnect', UserInvitationRoutes); // user accept invitation
 
 // fetching route
-app.use(process.env.ADMIN_ROUTE, fetchRouter); // admin can access user data
-app.use(process.env.USER_ROUTE, fetchAdminJobsRouter); // user can fetch jobs posted by admin
-app.use(process.env.USER_ROUTE, fetchAdminEventRouter); // user can fetch events posted by admin
-app.use(process.env.USER_ROUTE, fetchAdminStoryRouter); // user can fetch success stories posted by admin
-app.use(process.env.USER_ROUTE, NotificationRouter); // user can get the notification
-app.use(process.env.USER_ROUTE, UserSearchRouter); // user search route
-app.use(process.env.USER_ROUTE, FetchAnnouncementByUserRouter); // user can see announcements
-app.use(process.env.ADMIN_ROUTE, AdminFetchUserPostRouter); // admin can fetch user posts
-app.use(process.env.USER_ROUTE, PhoneEmailRouter); // user phone/email JSON fetch
+app.use('/alumniConnect/admin-portal', fetchRouter); // admin can access user data
+app.use('/alumniConnect', fetchAdminJobsRouter); // user can fetch jobs posted by admin
+app.use('/alumniConnect', fetchAdminEventRouter); // user can fetch events posted by admin
+app.use('/alumniConnect', fetchAdminStoryRouter); // user can fetch success stories posted by admin
+app.use('/alumniConnect', NotificationRouter); // user can get the notification
+app.use('/alumniConnect', UserSearchRouter); // user search route
+app.use('/alumniConnect', FetchAnnouncementByUserRouter); // user can see announcements
+app.use('/alumniConnect/admin-portal', AdminFetchUserPostRouter); // admin can fetch user posts
+app.use('/alumniConnect', PhoneEmailRouter); // user phone/email JSON fetch
 
 // image upload route
-app.use(process.env.ADMIN_ROUTE, AdminImageUploadRouter); // admin image upload
-app.use(process.env.USER_ROUTE, UserImageUploadRouter); // user image upload
+app.use('/alumniConnect/admin-portal', AdminImageUploadRouter); // admin image upload
+app.use('/alumniConnect', UserImageUploadRouter); // user image upload
 
 // web socket
 const io = initializeSocket(server);

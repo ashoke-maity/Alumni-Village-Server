@@ -420,7 +420,7 @@ const commentOnPost = async (req, res) => {
 
     // Create new comment with user details
     const newComment = {
-      _id: new mongoose.Types.ObjectId(),
+      _id: require('crypto').randomUUID(),
       userId: req.user.id,
       text: commentText,
       createdAt: new Date(),
@@ -465,14 +465,14 @@ const commentOnPost = async (req, res) => {
     res.status(201).json({
       message: "Comment added successfully",
       comment: {
-        _id: savedComment._id,
-        text: savedComment.text,
-        createdAt: savedComment.createdAt,
+        _id: savedComment?._id || newComment._id,
+        text: savedComment?.text || newComment.text,
+        createdAt: savedComment?.createdAt || newComment.createdAt,
         userId: {
-          _id: savedComment.userId._id,
-          FirstName: savedComment.userId.FirstName,
-          LastName: savedComment.userId.LastName,
-          profileImage: savedComment.userId.profileImage || "",
+          _id: savedComment?.userId?._id || req.user.id,
+          FirstName: savedComment?.userId?.FirstName || req.user.FirstName,
+          LastName: savedComment?.userId?.LastName || req.user.LastName,
+          profileImage: savedComment?.userId?.profileImage || req.user.profileImage || "",
         },
       },
     });
@@ -499,9 +499,10 @@ const replyToComment = async (req, res) => {
     if (!comment) return res.status(404).json({ message: "Comment not found" });
 
     const newReply = {
-      _id: new mongoose.Types.ObjectId(),
+      _id: require('crypto').randomUUID(),
       userId: req.user.id,
       text: replyText,
+      likes: [],
       createdAt: new Date(),
     };
 
@@ -535,19 +536,19 @@ const replyToComment = async (req, res) => {
     }
 
     const updatedComment = populatedPost.comments.id(commentId);
-    const savedReply = updatedComment.replies.id(newReply._id);
+    const savedReply = updatedComment?.replies?.id ? updatedComment.replies.id(newReply._id) : null;
 
     res.status(201).json({
       message: "Reply added successfully",
       reply: {
-        _id: savedReply._id,
-        text: savedReply.text,
-        createdAt: savedReply.createdAt,
+        _id: savedReply?._id || newReply._id,
+        text: savedReply?.text || newReply.text,
+        createdAt: savedReply?.createdAt || newReply.createdAt,
         userId: {
-          _id: savedReply.userId._id,
-          FirstName: savedReply.userId.FirstName,
-          LastName: savedReply.userId.LastName,
-          profileImage: savedReply.userId.profileImage || "",
+          _id: savedReply?.userId?._id || req.user.id,
+          FirstName: savedReply?.userId?.FirstName || req.user.FirstName,
+          LastName: savedReply?.userId?.LastName || req.user.LastName,
+          profileImage: savedReply?.userId?.profileImage || req.user.profileImage || "",
         },
       },
     });
@@ -910,6 +911,7 @@ const savePost = async (req, res) => {
     res.status(200).json({
       message: "Post saved successfully",
       saved: true,
+      savedCount: post.savedBy.length,
       status: 1,
     });
   } catch (err) {
@@ -1082,6 +1084,7 @@ const unsavePost = async (req, res) => {
     res.status(200).json({
       message: "Post unsaved successfully",
       saved: false,
+      savedCount: post.savedBy.length,
       status: 1,
     });
   } catch (err) {
@@ -1205,6 +1208,125 @@ const getPostsByUserId = async (req, res) => {
     res.status(500).json({ message: "Failed to fetch posts by user" });
   }
 };
+// Get user activities (posts liked or commented by the user)
+const getUserActivities = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    // 1. User Posts
+    const userPosts = await UserPost.find()
+      .populate("userId", "FirstName LastName profileImage")
+      .populate("likes", "FirstName LastName profileImage")
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .lean();
+
+    const activeUserPosts = userPosts.filter(post => 
+      (post.likes && post.likes.some(like => String(like._id || like) === String(userId))) ||
+      (post.comments && post.comments.some(c => String(c.userId?._id || c.userId || c.user_id) === String(userId)))
+    ).map((post) => ({
+      ...post,
+      _postType: "userPost",
+      isLiked: post.likes?.some(like => String(like._id || like) === String(userId)) || false,
+      isSaved: post.savedBy?.some(id => String(id) === String(userId)) || false,
+    }));
+
+    // 2. Admin Jobs
+    const adminJobs = await AdminJob.find()
+      .populate("postedByAdmin", "FirstName LastName Email Role ProfileImage")
+      .populate("likes", "FirstName LastName profileImage")
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .lean();
+
+    const activeAdminJobs = adminJobs.filter(job => 
+      (job.likes && job.likes.some(like => String(like._id || like) === String(userId))) ||
+      (job.comments && job.comments.some(c => String(c.userId?._id || c.userId || c.user_id) === String(userId)))
+    ).map((job) => ({
+      ...job,
+      _postType: "adminJob",
+      isLiked: job.likes?.some(like => String(like._id || like) === String(userId)) || false,
+      isSaved: job.savedBy?.some(id => String(id) === String(userId)) || false,
+    }));
+
+    // 3. Admin Events
+    const adminEvents = await AdminEvent.find()
+      .populate("adminId", "FirstName LastName Email Role ProfileImage")
+      .populate("likes", "FirstName LastName profileImage")
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .lean();
+
+    const activeAdminEvents = adminEvents.filter(event => 
+      (event.likes && event.likes.some(like => String(like._id || like) === String(userId))) ||
+      (event.comments && event.comments.some(c => String(c.userId?._id || c.userId || c.user_id) === String(userId)))
+    ).map((event) => ({
+      ...event,
+      _postType: "adminEvent",
+      postType: "event",
+      adminProfile: event.adminId,
+      isLiked: event.likes?.some(like => String(like._id || like) === String(userId)) || false,
+      isSaved: event.savedBy?.some(id => String(id) === String(userId)) || false,
+    }));
+
+    // 4. Admin Stories
+    const adminStories = await AdminStory.find()
+      .populate("adminId", "FirstName LastName Email Role ProfileImage")
+      .populate("likes", "FirstName LastName profileImage")
+      .populate({
+        path: "comments.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .populate({
+        path: "comments.replies.userId",
+        select: "FirstName LastName profileImage",
+      })
+      .lean();
+
+    const activeAdminStories = adminStories.filter(story => 
+      (story.likes && story.likes.some(like => String(like._id || like) === String(userId))) ||
+      (story.comments && story.comments.some(c => String(c.userId?._id || c.userId || c.user_id) === String(userId)))
+    ).map((story) => ({
+      ...story,
+      _postType: "adminStory",
+      postType: "story",
+      adminProfile: story.adminId,
+      isLiked: story.likes?.some(like => String(like._id || like) === String(userId)) || false,
+      isSaved: story.savedBy?.some(id => String(id) === String(userId)) || false,
+    }));
+
+    // Combine and Sort
+    const allActivities = [
+      ...activeUserPosts,
+      ...activeAdminJobs,
+      ...activeAdminEvents,
+      ...activeAdminStories,
+    ].sort((a, b) => new Date(b.createdAt || b.created_at) - new Date(a.createdAt || a.created_at));
+
+    res.status(200).json(allActivities);
+  } catch (err) {
+    console.error("Fetch user activities error:", err);
+    res.status(500).json({ message: "Failed to fetch user activities" });
+  }
+};
 
 module.exports = {
   createPost,
@@ -1228,5 +1350,6 @@ module.exports = {
   deleteReply,
   editReply,
   toggleCommentLike,
+  getUserActivities,
   toggleReplyLike,
 };

@@ -24,6 +24,7 @@ const {
   editComment,
   toggleCommentLike,
   toggleReplyLike,
+  getUserActivities,
 } = require("../controllers/UserPostController");
 const upload = require("../middlewares/uploadMiddleware");
 
@@ -120,6 +121,9 @@ router.post("/user/unsave/post/:id", verifyUserToken, unsavePost);
 
 // get saved posts
 router.get("/user/saved/posts", verifyUserToken, getSavedPosts);
+
+// get user activities (posts liked or commented by the user)
+router.get("/user/activities", verifyUserToken, getUserActivities);
 
 // get posts related to events
 router.get("/user/event/posts", verifyUserToken, getEventPosts);
