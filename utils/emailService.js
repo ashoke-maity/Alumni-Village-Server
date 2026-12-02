@@ -38,7 +38,7 @@ const sendMailViaApi = async (to, subject, html, text) => {
   }
 
   const payload = {
-    sender: { name: "Alumni Connect", email: fromAddress },
+    sender: { name: "Alumni Village", email: fromAddress },
     to: [{ email: to }],
     subject: subject,
     htmlContent: html,
