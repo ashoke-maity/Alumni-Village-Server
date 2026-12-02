@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 
 const Notification = require("../models/notification");
 const { createAndEmitNotification } = require("../utils/notificationHelper");
+const { logEvent } = require('./ControlRoomController');
 
 // user login
 const userLogin = async (req, res) => {
@@ -49,6 +50,9 @@ const userLogin = async (req, res) => {
       },
       process.env.JWT_SECRET
     );
+
+    // Log login event
+    logEvent({ actorType: 'user', actorId: user._id, actorName: `${user.FirstName} ${user.LastName}`, actorEmail: user.Email, action: 'USER_LOGIN', ipAddress: req.ip }).catch(() => {});
 
     res.status(200).json({ status: 1, msg: "Login successful", token, profileSetupComplete: user.profileSetupComplete });
   } catch (err) {

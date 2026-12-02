@@ -118,7 +118,6 @@ const dbToModelMap = {
 
   // Super Admin
   super_admin_id: '_id',
-  developer_id: 'DeveloperID',
   last_seen: 'lastSeen',
 
   // Jobs
@@ -208,6 +207,8 @@ function mapRow(row, tableName, primaryKeyName) {
       modelKey = 'userId';
     } else if (key === 'admin_id' && primaryKeyName !== 'admin_id') {
       modelKey = 'adminId';
+    } else if (tableName === 'super_admins' && key === 'developer_id') {
+      modelKey = 'DeveloperID';
     } else if (key === 'developer_id' && primaryKeyName !== 'developer_id') {
       modelKey = 'developerId';
     } else if (key === 'job_id' && primaryKeyName !== 'job_id') {
@@ -701,9 +702,10 @@ function createPgModel(tableName, primaryKeyName) {
     async save() {
       // Fetch valid database columns for the table to filter out non-existent fields
       const validColumns = await getTableColumns(tableName);
+      const idValue = this._id || this.id;
 
-      // Auto-generate IDs/Codes for Admin/Developer before saving
-      if (tableName === 'admins' && !this.AdminID) {
+      // Auto-generate IDs/Codes only when inserting new Admin/Developer records
+      if (!idValue && tableName === 'admins' && !this.AdminID) {
         const lastAdmin = await pool.query(`SELECT admin_code FROM alumni_village.admins ORDER BY created_at DESC LIMIT 1`);
         let nextNumber = 1;
         if (lastAdmin.rows.length > 0 && lastAdmin.rows[0].admin_code) {
@@ -713,7 +715,7 @@ function createPgModel(tableName, primaryKeyName) {
         this.AdminID = `ADM${String(nextNumber).padStart(3, "0")}`;
       }
 
-      if (tableName === 'super_admins' && !this.DeveloperID) {
+      if (!idValue && tableName === 'super_admins' && !this.DeveloperID) {
         const lastDev = await pool.query(`SELECT developer_id FROM alumni_village.super_admins ORDER BY created_at DESC LIMIT 1`);
         let nextNumber = 1;
         if (lastDev.rows.length > 0 && lastDev.rows[0].developer_id) {
@@ -756,7 +758,6 @@ function createPgModel(tableName, primaryKeyName) {
       }
 
       let queryText = '';
-      const idValue = this._id || this.id;
       
       if (idValue) {
         const setClauses = [];

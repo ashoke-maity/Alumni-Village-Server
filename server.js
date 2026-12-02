@@ -1,4 +1,13 @@
 // Nodemon trigger comment for schema update
+// Polyfill removed SlowBuffer in Node.js 25+ for legacy dependencies (e.g. buffer-equal-constant-time via jsonwebtoken)
+const buffer = require('buffer');
+if (!buffer.SlowBuffer) {
+    buffer.SlowBuffer = function SlowBuffer(size) {
+        return buffer.Buffer.allocUnsafeSlow(size);
+    };
+    buffer.SlowBuffer.prototype = buffer.Buffer.prototype;
+}
+
 const dotenv = require('dotenv').config();
 const express = require('express');
 const http = require('http'); // new
@@ -33,6 +42,7 @@ const DeveloperJobRouter = require('./routes/DeveloperJobRoutes');
 const DeveloperEventRouter = require('./routes/DeveloperEventRoutes');
 const DeveloperStoryRouter = require('./routes/DeveloperStoryRoutes');
 const DeveloperManagementRouter = require('./routes/DeveloperManagementRoutes');
+const ControlRoomRouter = require('./routes/ControlRoomRoutes');
 const { initializeSocket } = require('./middlewares/Socket');
 const server = http.createServer(app);
 
@@ -62,6 +72,7 @@ app.use('/alumniConnect/developer-portal', DeveloperJobRouter);
 app.use('/alumniConnect/developer-portal', DeveloperEventRouter);
 app.use('/alumniConnect/developer-portal', DeveloperStoryRouter);
 app.use('/alumniConnect/developer-portal', DeveloperManagementRouter);
+app.use('/alumniConnect/developer-portal', ControlRoomRouter);
 app.use('/alumniConnect/admin-portal', adminRoutes); // admin URL
 app.use('/alumniConnect', userRouters); //user URL
 app.use('/alumniConnect/admin-portal', adminjobRouter); // admin job URL

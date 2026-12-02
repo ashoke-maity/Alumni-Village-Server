@@ -676,6 +676,8 @@ const toggleCommentLike = async (req, res) => {
     const comment = post.comments.id(commentId);
     if (!comment) return res.status(404).json({ message: "Comment not found" });
 
+    if (!comment.likes) comment.likes = [];
+
     const likeIndex = comment.likes.findIndex(
       (id) => id.toString() === userId.toString()
     );
@@ -787,6 +789,8 @@ const toggleReplyLike = async (req, res) => {
 
     const reply = comment.replies.id(replyId);
     if (!reply) return res.status(404).json({ message: "Reply not found" });
+
+    if (!reply.likes) reply.likes = [];
 
     const likeIndex = reply.likes.findIndex(
       (id) => id.toString() === userId.toString()

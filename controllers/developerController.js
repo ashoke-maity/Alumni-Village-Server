@@ -4,6 +4,7 @@ const cloudinary = require("../config/cloudinary");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const generateComplexPassword = require('../utils/passwordGenerator');
+const { logEvent } = require('./ControlRoomController');
 
 // login
 const developerLogin = async (req, res) => {
@@ -48,6 +49,9 @@ const developerLogin = async (req, res) => {
       { id: developer._id, Role: developer.Role, tokenVersion: developer.tokenVersion },
       process.env.JWT_SECRET
     );
+
+    // Log superadmin login
+    logEvent({ actorType: 'superadmin', actorId: developer._id, actorName: `${developer.FirstName} ${developer.LastName}`, actorEmail: developer.Email, action: 'SUPERADMIN_LOGIN', ipAddress: req.ip }).catch(() => {});
 
     res.status(200).json({
       status: 1,

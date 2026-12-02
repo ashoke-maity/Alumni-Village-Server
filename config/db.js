@@ -1,11 +1,25 @@
-const { Pool } = require('pg');
+const { Pool: PgPool } = require('pg');
+const { Pool: NeonPool, neonConfig } = require('@neondatabase/serverless');
 require('dotenv').config();
 
-const pool = new Pool({
-  connectionString: process.env.DATABASE,
-  ssl: {
-    rejectUnauthorized: false
-  }
+const connectionString = process.env.DATABASE || '';
+const isNeon = /neon\.tech/i.test(connectionString);
+
+if (isNeon && typeof globalThis.WebSocket === 'undefined') {
+  neonConfig.webSocketConstructor = require('ws');
+}
+
+const pool = isNeon
+  ? new NeonPool({ connectionString })
+  : new PgPool({
+      connectionString,
+      ssl: {
+        rejectUnauthorized: false
+      }
+    });
+
+pool.on('error', (err) => {
+  console.error('Unexpected database pool error:', err);
 });
 
 async function dbConnect() {
