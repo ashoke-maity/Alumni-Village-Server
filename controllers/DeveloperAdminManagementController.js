@@ -1,8 +1,7 @@
 const adminDatabase = require('../models/adminModel');
 const AdminInvitation = require("../models/AdminInvitationModel");
 const bcrypt = require('bcryptjs');
-const crypto = require("crypto");
-const { sendInvitationEmail } = require("../utils/emailService");
+const { createAndSendAdminInvitation } = require("../utils/adminInvitationHelper");
 
 // Get all admins
 const getAllAdminsController = async (req, res) => {
@@ -147,90 +146,16 @@ const changeAdminPasswordController = async (req, res) => {
 // Send invitation to new admin
 const sendInvitationController = async (req, res) => {
     try {
-        const { firstName, lastName, email } = req.body;
-        const invitedBy = req.developer._id; // From developer auth middleware
-
-        if (!firstName || !lastName || !email) {
-            return res.status(400).json({
-                status: 0,
-                msg: "First name, last name, and email are required",
-            });
-        }
-
-        // Check if email already exists in admin database
-        const existingAdmin = await adminDatabase.findOne({ Email: email.toLowerCase() });
-        if (existingAdmin) {
-            return res.status(400).json({
-                status: 0,
-                msg: "An admin with this email already exists",
-            });
-        }
-
-        // Check if invitation already exists for this email
-        const existingInvitation = await AdminInvitation.findOne({ email: email.toLowerCase() });
-        if (existingInvitation) {
-            return res.status(400).json({
-                status: 0,
-                msg: "An invitation has already been sent to this email",
-            });
-        }
-
-        // Generate unique token
-        const token = crypto.randomBytes(32).toString("hex");
-
-        // Set expiration (24 hours from now)
-        const expiresAt = new Date();
-        expiresAt.setHours(expiresAt.getHours() + 24);
-
-        // Create Admin account immediately in database
-        const hashedPassword = await bcrypt.hash(req.body.password, 10);
-        const newAdmin = new adminDatabase({
-            AdminID: req.body.adminId || `ADM${Date.now()}`,
-            FirstName: firstName,
-            LastName: lastName,
-            Email: email.toLowerCase(),
-            Password: hashedPassword,
-            Role: "admin",
-            useEmailLogin: true
-        });
-        await newAdmin.save();
-
-        // Create invitation marked as accepted immediately
-        const invitation = new AdminInvitation({
+        const { firstName, lastName, email, password, adminId } = req.body;
+        const result = await createAndSendAdminInvitation({
             firstName,
             lastName,
-            email: email.toLowerCase(),
-            token,
-            expiresAt,
-            invitedBy,
-            status: "accepted",
-            acceptedAt: new Date()
+            email,
+            password,
+            adminId,
+            invitedBy: req.developer._id,
         });
-
-        await invitation.save();
-
-        // Send invitation email
-        try {
-            await sendInvitationEmail(email, firstName, lastName, token, req.body.password, req.body.adminId);
-        } catch (emailError) {
-            console.error("Email sending failed:", emailError);
-        }
-
-        res.status(201).json({
-            status: 1,
-            msg: "Invitation sent successfully",
-            invitation: {
-                id: invitation._id,
-                firstName: invitation.firstName,
-                lastName: invitation.lastName,
-                email: invitation.email,
-                token: invitation.token,
-                status: invitation.status,
-                expiresAt: invitation.expiresAt,
-                createdAt: invitation.createdAt,
-            },
-        });
-
+        return res.status(result.statusCode).json(result.body);
     } catch (error) {
         console.error("Error sending invitation:", error);
         res.status(500).json({
@@ -253,6 +178,7 @@ const getAllInvitationsController = async (req, res) => {
             .sort({ createdAt: -1 });
 
         const formattedInvitations = invitations.map((invitation) => ({
+            _id: invitation._id,
             id: invitation._id,
             firstName: invitation.firstName,
             lastName: invitation.lastName,
