@@ -27,9 +27,12 @@ const {
   getUserActivities,
 } = require("../controllers/UserPostController");
 const upload = require("../middlewares/uploadMiddleware");
+const { requireControl } = require("../middlewares/systemControlMiddleware");
+const checkPostingControl = requireControl("user_posting_enabled", "Creating and managing posts is temporarily disabled by the Super Admin.");
+const checkCommentControl = requireControl("user_comments_enabled", "Comments and replies are temporarily disabled by the Super Admin.");
 
 // create post
-router.post("/create/post", verifyUserToken, upload.single("media"), createPost);
+router.post("/create/post", verifyUserToken, checkPostingControl, upload.single("media"), createPost);
 
 // see the other users posts in the feed
 router.get("/view/others", verifyUserToken, getUserPosts);
@@ -41,7 +44,7 @@ router.get("/view/post", verifyUserToken, getAllPosts);
 router.get("/view/my/posts", verifyUserToken, getMyPosts);
 
 // delete post
-router.delete("/delete/post/:id", verifyUserToken, deletePost);
+router.delete("/delete/post/:id", verifyUserToken, checkPostingControl, deletePost);
 
 // like a post
 router.post("/user/like/post/:id", verifyUserToken, likePost);
@@ -53,6 +56,7 @@ router.post("/unlike/post/:id", verifyUserToken, unlikePost);
 router.post(
   "/user/comment/post/:id",
   verifyUserToken,
+  checkCommentControl,
   commentOnPost
 );
 
@@ -60,6 +64,7 @@ router.post(
 router.post(
   "/user/like/comment/:postId/:commentId",
   verifyUserToken,
+  checkCommentControl,
   toggleCommentLike
 );
 
@@ -67,6 +72,7 @@ router.post(
 router.post(
   "/user/like/reply/:postId/:commentId/:replyId",
   verifyUserToken,
+  checkCommentControl,
   toggleReplyLike
 );
 
@@ -74,6 +80,7 @@ router.post(
 router.post(
   "/user/comment/reply/:postId/:commentId",
   verifyUserToken,
+  checkCommentControl,
   replyToComment
 );
 
@@ -81,6 +88,7 @@ router.post(
 router.delete(
   "/user/delete/comment/:postId/:commentId",
   verifyUserToken,
+  checkCommentControl,
   deleteComment
 );
 
@@ -88,6 +96,7 @@ router.delete(
 router.delete(
   "/user/delete/reply/:postId/:commentId/:replyId",
   verifyUserToken,
+  checkCommentControl,
   deleteReply
 );
 
@@ -95,6 +104,7 @@ router.delete(
 router.put(
   "/user/edit/comment/:postId/:commentId",
   verifyUserToken,
+  checkCommentControl,
   editComment
 );
 
@@ -102,6 +112,7 @@ router.put(
 router.put(
   "/user/edit/reply/:postId/:commentId/:replyId",
   verifyUserToken,
+  checkCommentControl,
   editReply
 );
 
@@ -109,6 +120,7 @@ router.put(
 router.put(
   "/user/edit/post/:id",
   verifyUserToken,
+  checkPostingControl,
   upload.single("media"),
   editPost
 );

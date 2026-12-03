@@ -12,15 +12,16 @@ const {
 } = require("../controllers/adminController");
 const verifyToken = require("../middlewares/adminAuthMiddleware");
 const upload = require("../middlewares/uploadMiddleware");
+const { requireControl } = require("../middlewares/systemControlMiddleware");
 
 // login
-router.post("/admin/login", adminLogin);
+router.post("/admin/login", requireControl("admin_login_enabled", "Admin login is temporarily disabled by the Super Admin."), adminLogin);
 
 // logout
 router.post("/admin/logout", verifyToken, adminLogout);
 
 // register
-router.post("/admin/register", adminRegistration);
+router.post("/admin/register", requireControl("admin_login_enabled", "Admin registration is temporarily disabled by the Super Admin."), adminRegistration);
 
 // admin dashboard (profile section)
 router.get("/admin/dashboard", verifyToken, adminDashboard);

@@ -45,18 +45,20 @@ const {
 const { setupProfile } = require("../controllers/profileSetupController");
 const verifyUserToken = require("../middlewares/userAuthMiddleware");
 const { getUserActivities } = require("../controllers/UserPostController");
+const { requireControl } = require("../middlewares/systemControlMiddleware");
+const checkProfileControl = requireControl("user_profile_updates_enabled", "Profile editing has been temporarily disabled by the Super Admin.");
 
 // register
-router.post("/user/register", userRegister);
+router.post("/user/register", requireControl("user_registration_enabled", "New user registrations are temporarily disabled by the Super Admin."), userRegister);
 
 // login
-router.post("/user/login", userLogin);
+router.post("/user/login", requireControl("user_login_enabled", "User login is temporarily disabled by the Super Admin."), userLogin);
 
 // Google Sign-In
 // router.post("/user/google-signin", userGoogleSignIn);
 
 // Profile setup (protected)
-router.post("/user/setup-profile", verifyUserToken, setupProfile);
+router.post("/user/setup-profile", verifyUserToken, checkProfileControl, setupProfile);
 
 // user dashboard (profile section)
 router.get("/user/dashboard", verifyUserToken, userDashboard);
@@ -104,6 +106,7 @@ router.get("/connection-status/:userId", verifyUserToken, getConnectionStatus);
 router.put(
   "/user/profile/update",
   verifyUserToken,
+  checkProfileControl,
   (req, res, next) => {
     upload.single("profileImage")(req, res, (err) => {
       if (err) {

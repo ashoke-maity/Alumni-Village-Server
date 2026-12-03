@@ -1,6 +1,21 @@
 const jwt = require('jsonwebtoken');
 const adminDatabase = require("../models/adminModel");
+const { checkPortalAccess } = require("./systemControlMiddleware");
 const verifyToken = async (req, res, next) => {
+  try {
+    const access = await checkPortalAccess("admin");
+    if (!access.allowed) {
+      return res.status(access.statusCode).json({
+        status: 0,
+        code: access.code,
+        controlKey: access.controlKey,
+        msg: access.msg,
+      });
+    }
+  } catch (err) {
+    console.error("Admin portal access check failed:", err);
+  }
+
   let token;
   let authHeader = req.headers.authorization;
   if (authHeader && authHeader.startsWith("Bearer ")) {

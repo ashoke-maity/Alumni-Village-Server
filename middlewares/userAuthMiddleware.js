@@ -1,6 +1,21 @@
 const jwt = require("jsonwebtoken");
+const { checkPortalAccess } = require("./systemControlMiddleware");
 
 const verifyUserToken = async (req, res, next) => {
+  try {
+    const access = await checkPortalAccess("user");
+    if (!access.allowed) {
+      return res.status(access.statusCode).json({
+        status: 0,
+        code: access.code,
+        controlKey: access.controlKey,
+        msg: access.msg,
+      });
+    }
+  } catch (err) {
+    console.error("User portal access check failed:", err);
+  }
+
   const authHeader = req.headers.authorization;
 
   console.log("--- Auth Middleware Debug ---");

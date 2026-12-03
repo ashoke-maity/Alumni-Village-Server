@@ -67,6 +67,12 @@ const sendMailViaApi = async (to, subject, html, text) => {
 
 // Main send mail function with SMTP and API fallbacks
 const sendMailFn = async (to, subject, html, text) => {
+  const { isSmtpEnabled } = require("../controllers/ControlRoomController");
+  const smtpOn = await isSmtpEnabled();
+  if (!smtpOn) {
+    throw new Error("Email service (SMTP) is currently disabled by the Super Admin.");
+  }
+
   const isApiKey = process.env.BREVO_PASSWORD && process.env.BREVO_PASSWORD.startsWith("xkeysib-");
   
   if (isApiKey) {

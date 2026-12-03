@@ -67,6 +67,7 @@ app.get('/', (req, res) => {
 // routes
 const developerRoutes = require('./routes/developerRoutes');
 app.use('/alumniConnect/developer-portal', developerRoutes); // developer URL
+app.use('/alumniConnect', ControlRoomRouter.publicControlRouter); // public read-only controls snapshot
 app.use('/alumniConnect/developer-portal', DeveloperAnnouncementRouter);
 app.use('/alumniConnect/developer-portal', DeveloperStatRouter);
 app.use('/alumniConnect/developer-portal', DeveloperJobRouter);

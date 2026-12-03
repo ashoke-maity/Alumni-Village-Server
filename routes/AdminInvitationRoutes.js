@@ -9,6 +9,7 @@ const {
   registerWithInvitationController
 } = require("../controllers/AdminInvitationController");
 const verifyToken = require("../middlewares/adminAuthMiddleware");
+const { requireControl } = require("../middlewares/systemControlMiddleware");
 
 // Send invitation (requires admin auth)
 router.post("/admin/send-invitation", verifyToken, sendInvitationController);
@@ -20,12 +21,12 @@ router.get("/admin/invitations", verifyToken, getAllInvitationsController);
 router.delete("/admin/cancel-invitation/:invitationId", verifyToken, cancelInvitationController);
 
 // Verify invitation token (public route)
-router.get("/admin/verify-invitation/:token", verifyInvitationController);
+router.get("/admin/verify-invitation/:token", requireControl("admin_login_enabled", "Admin portal access is temporarily disabled by the Super Admin."), verifyInvitationController);
 
 // Validate invitation token (public route)
-router.get("/admin/validate-invitation/:token", validateInvitationController);
+router.get("/admin/validate-invitation/:token", requireControl("admin_login_enabled", "Admin portal access is temporarily disabled by the Super Admin."), validateInvitationController);
 
 // Register admin with invitation (public route)
-router.post("/admin/register-with-invitation", registerWithInvitationController);
+router.post("/admin/register-with-invitation", requireControl("admin_login_enabled", "Admin login and registration are temporarily disabled by the Super Admin."), registerWithInvitationController);
 
 module.exports = router; 
