@@ -5,6 +5,7 @@ const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const generateComplexPassword = require('../utils/passwordGenerator');
 const { logEvent } = require('./ControlRoomController');
+const { getAccountBanRecord } = require('../utils/moderationDb');
 
 // login
 const adminLogin = async (req, res) => {
@@ -29,6 +30,17 @@ const adminLogin = async (req, res) => {
       return res.status(404).json({
         status: 0,
         msg: "Admin not found!",
+      });
+    }
+
+    const banRecord = await getAccountBanRecord('admin', admin._id);
+    if (admin.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || admin.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your admin account has been banned. Reason: ${reason}`,
       });
     }
 

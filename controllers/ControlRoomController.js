@@ -13,7 +13,6 @@ const DEFAULTS = {
   admin_event_posting_enabled: true,
   admin_story_posting_enabled: true,
   admin_announcements_enabled: true,
-  admin_donations_enabled: true,
 
   // User Portal
   user_portal_enabled: true,
@@ -27,6 +26,27 @@ const DEFAULTS = {
 let initPromise = null;
 let logsInitPromise = null;
 let controlsCache = null;
+
+// Active SSE subscribers for zero-refresh live production push (even when WS upgrades fail)
+const sseSubscribers = new Set();
+
+function broadcastSseEvent(eventName, payload) {
+  const frame = `event: ${eventName}\ndata: ${JSON.stringify(payload)}\n\n`;
+  for (const res of sseSubscribers) {
+    try {
+      res.write(frame);
+    } catch {
+      sseSubscribers.delete(res);
+    }
+  }
+}
+
+function setNoCacheHeaders(res) {
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.setHeader('Surrogate-Control', 'no-store');
+}
 
 async function ensureTable() {
   if (!initPromise) {
@@ -87,7 +107,9 @@ async function getControls(forceRefresh = false) {
   const res = await pool.query(`SELECT key, value FROM alumni_village.system_controls`);
   const obj = { ...DEFAULTS };
   for (const row of res.rows) {
-    obj[row.key] = row.value === 'true';
+    if (Object.prototype.hasOwnProperty.call(DEFAULTS, row.key)) {
+      obj[row.key] = row.value === 'true';
+    }
   }
   controlsCache = obj;
   return { ...obj };
@@ -181,6 +203,7 @@ async function isSmtpEnabled() {
 
 const getSystemStatus = async (req, res) => {
   try {
+    setNoCacheHeaders(res);
     const controls = await getControls(true);
     res.json({ status: 1, controls });
   } catch (err) {
@@ -191,12 +214,46 @@ const getSystemStatus = async (req, res) => {
 
 const getPublicSystemStatus = async (req, res) => {
   try {
-    const controls = await getControls();
-    res.json({ status: 1, controls });
+    setNoCacheHeaders(res);
+    const controls = await getControls(true);
+    res.json({ status: 1, controls, ts: Date.now() });
   } catch (err) {
     console.error(err);
     res.status(500).json({ status: 0, msg: 'Failed to fetch system status' });
   }
+};
+
+const streamSystemControls = async (req, res) => {
+  res.setHeader('Content-Type', 'text/event-stream');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  if (typeof res.flushHeaders === 'function') {
+    res.flushHeaders();
+  }
+
+  sseSubscribers.add(res);
+
+  try {
+    const controls = await getControls(true);
+    res.write(`event: systemControlChanged\ndata: ${JSON.stringify({ controls })}\n\n`);
+  } catch {
+    /* ignore initial push failure */
+  }
+
+  const heartbeat = setInterval(() => {
+    try {
+      res.write(`: heartbeat ${Date.now()}\n\n`);
+    } catch {
+      clearInterval(heartbeat);
+      sseSubscribers.delete(res);
+    }
+  }, 20000);
+
+  req.on('close', () => {
+    clearInterval(heartbeat);
+    sseSubscribers.delete(res);
+  });
 };
 
 const updateControl = async (req, res) => {
@@ -220,11 +277,14 @@ const updateControl = async (req, res) => {
       ipAddress: req.ip,
     });
 
-    req.app.get('io')?.emit('systemControlChanged', {
+    const eventPayload = {
       key,
       value: boolVal,
       controls: updatedControls,
-    });
+    };
+
+    req.app.get('io')?.emit('systemControlChanged', eventPayload);
+    broadcastSseEvent('systemControlChanged', eventPayload);
 
     res.json({
       status: 1,
@@ -301,6 +361,8 @@ module.exports = {
   resetControlCache,
   getSystemStatus,
   getPublicSystemStatus,
+  streamSystemControls,
+  broadcastSseEvent,
   updateControl,
   getServerLogs,
   clearLogs,

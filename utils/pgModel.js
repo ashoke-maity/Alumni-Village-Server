@@ -107,6 +107,12 @@ const dbToModelMap = {
   profile_setup_complete: 'profileSetupComplete',
   follow_requests: 'followRequests',
   token_version: 'tokenVersion',
+  is_banned: 'isBanned',
+  banned_reason: 'bannedReason',
+  banned_at: 'bannedAt',
+  banned_by_id: 'bannedById',
+  banned_by_role: 'bannedByRole',
+  banned_by_name: 'bannedByName',
 
   // Admin
   admin_id: '_id',

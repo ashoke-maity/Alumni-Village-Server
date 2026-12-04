@@ -44,6 +44,8 @@ const DeveloperStoryRouter = require('./routes/DeveloperStoryRoutes');
 const DeveloperManagementRouter = require('./routes/DeveloperManagementRoutes');
 const ControlRoomRouter = require('./routes/ControlRoomRoutes');
 const { adminBatchRouter, developerBatchRouter, userMessageRouter } = require('./routes/BatchMessageRoutes');
+const { adminModerationRouter, developerModerationRouter, userStatusRouter } = require('./routes/ModerationRoutes');
+const directMessageRouter = require('./routes/DirectMessageRoutes');
 const { initializeSocket } = require('./middlewares/Socket');
 const server = http.createServer(app);
 
@@ -76,8 +78,12 @@ app.use('/alumniConnect/developer-portal', DeveloperStoryRouter);
 app.use('/alumniConnect/developer-portal', DeveloperManagementRouter);
 app.use('/alumniConnect/developer-portal', ControlRoomRouter);
 app.use('/alumniConnect/developer-portal', developerBatchRouter);
+app.use('/alumniConnect/developer-portal', developerModerationRouter);
 app.use('/alumniConnect/admin-portal', adminRoutes); // admin URL
-// Mount userMessageRouter before userRouters so /user/messages isn't shadowed by /user/:userId
+app.use('/alumniConnect/admin-portal', adminModerationRouter);
+// Mount userMessageRouter, directMessageRouter & userStatusRouter before userRouters so specific /user/* routes aren't shadowed by /user/:userId
+app.use('/alumniConnect', userStatusRouter);
+app.use('/alumniConnect', directMessageRouter);
 app.use('/alumniConnect', userMessageRouter); // user received messages
 app.use('/alumniConnect', userRouters); //user URL
 app.use('/alumniConnect/admin-portal', adminBatchRouter); // admin batch classification & messaging

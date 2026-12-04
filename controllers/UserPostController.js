@@ -8,7 +8,7 @@ const cloudinary = require("../config/cloudinary");
 const streamifier = require("streamifier");
 const Notification = require("../models/notification");
 const { createAndEmitNotification } = require("../utils/notificationHelper");
-const { isControlEnabled } = require("./ControlRoomController");
+const { getUserConnectionState } = require("../utils/connectionHelper");
 
 // Create a new post
 const createPost = async (req, res) => {
@@ -16,28 +16,12 @@ const createPost = async (req, res) => {
     const { postType = "regular", content } = req.body;
     const userId = req.user.id;
 
-    if (postType === "donation") {
-      const donationsOn = await isControlEnabled("admin_donations_enabled");
-      if (!donationsOn) {
-        return res.status(403).json({
-          status: 0,
-          success: false,
-          code: "CONTROL_DISABLED",
-          controlKey: "admin_donations_enabled",
-          msg: "Donations are temporarily disabled by the Super Admin.",
-        });
-      }
-    }
-
     // Parse job and event details from form data
     const jobDetails = req.body.jobDetails
       ? JSON.parse(req.body.jobDetails)
       : null;
     const eventDetails = req.body.eventDetails
       ? JSON.parse(req.body.eventDetails)
-      : null;
-    const donationDetails = req.body.donationDetails
-      ? JSON.parse(req.body.donationDetails)
       : null;
 
     let postData = {
@@ -65,14 +49,6 @@ const createPost = async (req, res) => {
         eventDate: eventDetails.eventDate,
         location: eventDetails.location,
         summary: eventDetails.summary,
-      };
-    }
-
-    if (postType === "donation" && donationDetails) {
-      postData.donationDetails = {
-        donationTitle: donationDetails.donationTitle,
-        goal: donationDetails.goal,
-        purpose: donationDetails.purpose,
       };
     }
 
@@ -1203,9 +1179,23 @@ const getJobPosts = async (req, res) => {
 const getPostsByUserId = async (req, res) => {
   try {
     const { userId } = req.params;
+    const viewerId = req.user?.id;
     if (!userId) {
       return res.status(400).json({ message: "User ID is required" });
     }
+
+    if (String(viewerId) !== String(userId)) {
+      const conn = await getUserConnectionState(viewerId, userId);
+      if (!conn.isConnected) {
+        return res.status(403).json({
+          status: 0,
+          locked: true,
+          posts: [],
+          msg: "Connect with this user to view their posts.",
+        });
+      }
+    }
+
     const posts = await UserPost.find({ userId })
       .sort({ createdAt: -1 })
       .populate("userId", "FirstName LastName profileImage")

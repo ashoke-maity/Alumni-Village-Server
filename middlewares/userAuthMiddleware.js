@@ -1,5 +1,6 @@
 const jwt = require("jsonwebtoken");
 const { checkPortalAccess } = require("./systemControlMiddleware");
+const { getAccountBanRecord } = require("../utils/moderationDb");
 
 const verifyUserToken = async (req, res, next) => {
   try {
@@ -39,6 +40,17 @@ const verifyUserToken = async (req, res, next) => {
     if (!user) {
       console.log("Auth failed: User not found in DB for ID:", decoded.id);
       return res.status(401).json({ status: 0, msg: "Session expired. Please login again." });
+    }
+
+    const banRecord = await getAccountBanRecord("user", user._id || decoded.id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Account banned by administration.";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
     }
 
     console.log("User Found:", user.Email, "Type:", user.Role);

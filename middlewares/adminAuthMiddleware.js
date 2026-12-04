@@ -1,6 +1,7 @@
 const jwt = require('jsonwebtoken');
 const adminDatabase = require("../models/adminModel");
 const { checkPortalAccess } = require("./systemControlMiddleware");
+const { getAccountBanRecord } = require("../utils/moderationDb");
 const verifyToken = async (req, res, next) => {
   try {
     const access = await checkPortalAccess("admin");
@@ -32,6 +33,16 @@ const verifyToken = async (req, res, next) => {
     // console.log("Fetched Admin from DB:", admin); debug statement
     if (!admin) {
       return res.status(404).json({ msg: "Admin not found" });
+    }
+    const banRecord = await getAccountBanRecord("admin", admin._id || decoded.id);
+    if (admin.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || admin.bannedReason || "Account banned by Super Admin.";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your admin account has been banned. Reason: ${reason}`,
+      });
     }
     // Check tokenVersion
     if (typeof decoded.tokenVersion === 'number' && admin.tokenVersion !== decoded.tokenVersion) {

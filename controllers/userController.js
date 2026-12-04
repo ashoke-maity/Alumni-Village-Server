@@ -6,6 +6,7 @@ const bcrypt = require("bcryptjs");
 const Notification = require("../models/notification");
 const { createAndEmitNotification } = require("../utils/notificationHelper");
 const { logEvent } = require('./ControlRoomController');
+const { getAccountBanRecord } = require('../utils/moderationDb');
 
 // user login
 const userLogin = async (req, res) => {
@@ -27,6 +28,17 @@ const userLogin = async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ status: 0, msg: "User not found" });
+    }
+
+    const banRecord = await getAccountBanRecord("user", user._id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
     }
 
     if (!Password) {
@@ -135,6 +147,17 @@ const userDashboard = async (req, res) => {
     const user = await userDatabase.findById(req.user.id);
     if (!user) {
       return res.status(404).json({ status: 0, msg: "User not found" });
+    }
+
+    const banRecord = await getAccountBanRecord("user", user._id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
     }
     res.status(200).json({
       status: 1,
@@ -444,6 +467,17 @@ const getPendingFollowRequests = async (req, res) => {
       return res.status(404).json({ status: 0, msg: "User not found" });
     }
 
+    const banRecord = await getAccountBanRecord("user", user._id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
+    }
+
     res.status(200).json({ status: 1, followRequests: user.FollowRequests });
   } catch (err) {
     console.error("Get Pending Follow Requests Error:", err);
@@ -462,6 +496,17 @@ const getFollowers = async (req, res) => {
       return res.status(404).json({ status: 0, msg: "User not found" });
     }
 
+    const banRecord = await getAccountBanRecord("user", user._id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
+    }
+
     res.status(200).json({ status: 1, followers: user.Followers });
   } catch (err) {
     console.error("Get Followers Error:", err);
@@ -478,6 +523,17 @@ const getFollowing = async (req, res) => {
 
     if (!user) {
       return res.status(404).json({ status: 0, msg: "User not found" });
+    }
+
+    const banRecord = await getAccountBanRecord("user", user._id);
+    if (user.isBanned || banRecord.isBanned) {
+      const reason = banRecord.bannedReason || user.bannedReason || "Policy violation";
+      return res.status(403).json({
+        status: 0,
+        code: "ACCOUNT_BANNED",
+        reason,
+        msg: `Your account has been banned. Reason: ${reason}`,
+      });
     }
 
     res.status(200).json({ status: 1, following: user.Following });
@@ -566,6 +622,10 @@ const getUserProfile = async (req, res) => {
       return res.status(404).json({ status: 0, msg: "User not found" });
     }
 
+    if (user.isBanned) {
+      return res.status(404).json({ status: 0, msg: "User account is currently suspended." });
+    }
+
     res.status(200).json({ status: 1, user });
   } catch (err) {
     console.error("Get User Profile Error:", err);
@@ -590,19 +650,16 @@ const getConnectionStatus = async (req, res) => {
       return res.status(404).json({ status: 0, msg: "User not found" });
     }
 
-    // Check if current user is following target user
-    const isFollowing = currentUser.Following.includes(userId);
-
-    // Check if target user is following current user (mutual connection)
-    const isFollower = targetUser.Following.includes(currentUserId);
-
-    // They are connected if they follow each other
-    const isConnected = isFollowing && isFollower;
+    const isFollowing = (currentUser.Following || []).map(String).includes(String(userId));
+    const isFollower = (targetUser.Following || []).map(String).includes(String(currentUserId));
+    const hasPendingRequest = (targetUser.FollowRequests || []).map(String).includes(String(currentUserId));
+    const isConnected = isFollowing || isFollower;
 
     res.status(200).json({
       status: 1,
       isFollowing,
       isFollower,
+      hasPendingRequest,
       isConnected
     });
   } catch (err) {
